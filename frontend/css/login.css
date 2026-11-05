@@ -1,0 +1,279 @@
+/* HALAMAN LOGIN. Memakai token dan tombol dari minerva.css. */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* dua area: maskot + gelembung ucapan di kiri, kartu form di kanan */
+.login-wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 56px 20px 88px;
+    display: grid;
+    grid-template-columns: 1fr minmax(360px, 460px);
+    gap: 56px;
+    align-items: start;
+}
+
+.login-hero {
+    position: sticky;
+    top: 56px;
+    align-self: start;
+    margin-top: 45px;
+}
+.login-hero { display: flex; flex-direction: column-reverse; align-items: center; gap: 22px; }
+.login-mascot { width: min(267px, 62vw); height: auto; image-rendering: pixelated; }
+
+/* gelembung ucapan: krem di atas teal; ekor bergaya tangga pixel */
+.login-bubble {
+  position: relative; margin: 0; padding: 14px 18px; max-width: 320px; text-align: center;
+  font: 700 19px/1.35 var(--mv-head); color: var(--mv-on-gold); background: var(--mv-ink);
+}
+.login-bubble::after {
+  content: ""; position: absolute; left: 50%; bottom: -12px; width: 24px; height: 12px; margin-left: -12px; background: var(--mv-ink);
+  clip-path: polygon(0 0, 100% 0, 100% 34%, 84% 34%, 84% 67%, 66% 67%, 66% 100%, 34% 100%, 34% 67%, 16% 67%, 16% 34%, 0 34%);
+}
+
+/* kartu form */
+.login-card {
+  --c: var(--mv-edge);
+  margin: 3px; padding: 28px; background: var(--mv-panel);
+  box-shadow: 0 -3px 0 0 var(--c), 0 3px 0 0 var(--c), -3px 0 0 0 var(--c), 3px 0 0 0 var(--c);
+}
+
+/* tab masuk / daftar: tab aktif emas */
+.login-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 26px; }
+.login-tab {
+  --c: var(--mv-edge); --face: var(--mv-panel-2); --ink: var(--mv-ink);
+  min-height: 48px; margin: 3px; font: 700 19px var(--mv-head); color: var(--ink); background: var(--face);
+  border: 0; border-radius: 0; cursor: pointer;
+  box-shadow: 0 -3px 0 0 var(--c), 0 3px 0 0 var(--c), -3px 0 0 0 var(--c), 3px 0 0 0 var(--c);
+}
+.login-tab:hover { --c: var(--mv-ink); }
+.login-tab[aria-selected="true"] { --c: var(--mv-gold); --face: var(--mv-gold); --ink: var(--mv-on-gold); }
+
+/* field */
+.field { margin-bottom: 20px; }
+.field label { display: block; margin-bottom: 8px; font: 700 18px var(--mv-head); }
+.field input {
+  width: 100%; height: 50px; padding: 0 14px; font: 600 17px var(--mv-body); color: var(--mv-ink);
+  background: var(--mv-bg); border: 3px solid var(--mv-edge); border-radius: 0;
+}
+.field input::placeholder { color: var(--mv-faint); }
+.field input:focus { border-color: var(--mv-gold); }
+.field.has-error input { border-color: var(--mv-red); }
+.field-error { margin-top: 6px; font-size: 15px; color: var(--mv-red); }
+.field-error:empty { display: none; }
+
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 56px; }
+.pw-toggle {
+  position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0;
+  display: flex; align-items: center; justify-content: center; color: var(--mv-gold); background: transparent; border: 0; cursor: pointer;
+}
+.pw-toggle:hover { color: var(--mv-ink); }
+.pw-toggle:focus-visible { outline-offset: -3px; }
+.pw-toggle .eye { width: 26px; height: 26px; fill: currentColor; }
+.pw-toggle .eye path { display: none; }
+.pw-toggle .eye[data-frame="0"] .f0,
+.pw-toggle .eye[data-frame="1"] .f1,
+.pw-toggle .eye[data-frame="2"] .f2,
+.pw-toggle .eye[data-frame="3"] .f3 { display: inline; }
+
+/* ringkasan error: teks + garis merah, bukan warna saja */
+.login-error-summary { margin-bottom: 22px; padding: 14px 16px; background: var(--mv-bg); border: 3px solid var(--mv-red); }
+.login-error-summary[hidden] { display: none; }
+.summary-title { margin-bottom: 6px; font: 700 18px var(--mv-head); color: var(--mv-red); }
+.login-error-summary ul { padding-left: 20px; }
+.login-error-summary li, .login-error-summary a { font-size: 16px; color: var(--mv-ink); }
+
+/* tombol: tiap aksi punya wajah sendiri, bukan satu gaya untuk semua */
+.login-submit { margin-top: 6px; gap: 12px; }
+.login-submit:disabled, .login-guest:disabled { opacity: .6; cursor: wait; }
+
+/* Masuk = emas + koin (arcade: masuk berarti memasukkan koin) */
+.login-submit::before {
+  content: ""; width: 18px; height: 18px; flex: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cpath fill='%231b1300' d='M4 0h4v1h2v1h1v2h1v4h-1v2h-1v1h-2v1H4v-1H2v-1H1v-2H0V4h1V2h1V1h2z'/%3E%3Crect x='5' y='3' width='2' height='6' fill='%23ffd23f'/%3E%3C/svg%3E") center / contain no-repeat;
+  image-rendering: pixelated;
+}
+/* Buat akun = krem + mahkota (akun baru, pangkat baru) */
+.login-card[data-mode="register"] .login-submit { --c: var(--mv-ink); --d: #8f8a74; --face: var(--mv-ink); }
+.login-card[data-mode="register"] .login-submit::before {
+  width: 22px; height: 10px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 5' shape-rendering='crispEdges'%3E%3Cpath fill='%231b1300' d='M0 0h1v1H0zM5 0h1v1H5zM10 0h1v1h-1zM0 1h2v1H0zM4 1h3v1H4zM9 1h2v1H9zM0 2h11v3H0z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Animasi mahkota ketika tombol Daftar ditekan */
+.login-card[data-mode="register"] .login-submit.is-crown-animating::before {
+    animation: crown-wiggle 600ms ease-in-out;
+    transform-origin: center bottom;
+}
+
+@keyframes crown-wiggle {
+    0% {
+        transform: rotate(0deg) translateY(0);
+    }
+
+    20% {
+        transform: rotate(-18deg) translateY(-2px);
+    }
+
+    40% {
+        transform: rotate(18deg) translateY(-2px);
+    }
+
+    60% {
+        transform: rotate(-12deg) translateY(0);
+    }
+
+    80% {
+        transform: rotate(10deg) translateY(0);
+    }
+
+    100% {
+        transform: rotate(0deg) translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-card[data-mode="register"] .login-submit.is-crown-animating::before {
+        animation: none;
+    }
+}
+
+/* Animasi koin ketika tombol Masuk ditekan */
+.login-submit.is-coin-animating::before {
+    animation: coin-hop-spin 650ms ease-in-out;
+    transform-origin: center;
+}
+
+@keyframes coin-hop-spin {
+    0% {
+        transform: translateY(0) rotateY(0deg) rotateZ(0deg);
+    }
+
+    35% {
+        transform: translateY(-16px) rotateY(180deg) rotateZ(180deg);
+    }
+
+    65% {
+        transform: translateY(-12px) rotateY(300deg) rotateZ(300deg);
+    }
+
+    100% {
+        transform: translateY(0) rotateY(360deg) rotateZ(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-submit.is-coin-animating::before {
+        animation: none;
+    }
+}
+
+/* Tamu = garis putus-putus (sementara, tidak tersimpan) */
+.login-guest {
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 0 20px;
+  font: 700 18px var(--mv-head); color: var(--mv-mute); background: transparent; cursor: pointer;
+  border: 3px dashed var(--mv-edge); border-radius: 0;
+}
+.login-guest:hover, .login-guest[aria-expanded="true"] { color: var(--mv-ink); border-color: var(--mv-ink); }
+
+.login-or { display: flex; align-items: center; gap: 14px; margin: 26px 0 22px; font-size: 15px; color: var(--mv-mute); }
+.login-or::before, .login-or::after { content: ""; flex: 1; border-top: 3px dashed var(--mv-line); }
+.guest-panel { margin-top: 24px; padding-top: 22px; border-top: 3px dashed var(--mv-line); }
+.guest-panel[hidden] { display: none; }
+.login-note { margin-bottom: 16px; font-size: 15px; line-height: 1.5; color: var(--mv-mute); }
+
+/* sudah masuk: form diganti pesan singkat */
+.signed-in[hidden] { display: none; }
+.signed-in-text { margin-bottom: 22px; font-size: 18px; }
+.signed-in-text strong { font-family: var(--mv-head); font-size: 22px; color: var(--mv-gold); word-break: break-all; }
+.signed-in .login-guest { margin-top: 18px; }
+
+/* tablet: satu kolom, maskot di samping gelembung */
+@media (max-width: 860px) {
+  .login-wrap { grid-template-columns: 1fr; gap: 32px; padding-top: 36px; max-width: 520px; }
+  .login-hero { flex-direction: row-reverse; justify-content: center; gap: 20px; position: static; }
+  .login-mascot { width: 150px; }
+  .login-bubble { text-align: left; }
+  .login-bubble::after { display: none; }
+}
+/* HP kecil: ditumpuk */
+@media (max-width: 520px) {
+  .login-hero { flex-direction: column-reverse; gap: 16px; }
+  .login-bubble { text-align: center; }
+  .login-bubble::after { display: block; }
+  .login-card { padding: 20px; }
+}
+
+/* PIXEL ART LIGHTNING */
+.pixel-lightning {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0;
+}
+
+.pixel-bolt {
+    position: absolute;
+    top: 5%;
+    left: 65%;
+    width: 12px;
+    height: 170px;
+
+    background: #d8eaff;
+    image-rendering: pixelated;
+
+    clip-path: polygon(
+        45% 0%, 100% 0%,
+        60% 35%, 100% 35%,
+        20% 100%, 38% 48%,
+        0% 48%
+    );
+
+    filter: drop-shadow(0 0 8px #8fcaff);
+}
+
+.pixel-lightning.active {
+    animation: pixel-flash 500ms steps(1, end);
+}
+
+.pixel-lightning.active .pixel-bolt {
+    animation: bolt-flash 500ms steps(1, end);
+}
+
+@keyframes pixel-flash {
+    0%, 100% { opacity: 0; }
+    10% { opacity: 0.35; }
+    20% { opacity: 0; }
+    30% { opacity: 0.2; }
+    45% { opacity: 0; }
+}
+
+@keyframes bolt-flash {
+    0%, 100% { opacity: 0; }
+    10%, 25% { opacity: 1; }
+    35%, 45% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pixel-lightning {
+        display: none;
+    }
+}
+
+/* Cursor utama */
+body {
+    cursor: url("../assets/cursor/gauntlet-default.png") 16 16, auto;
+}
+
+/* Cursor saat hover tombol dan link */
+button,
+a,
+[role="button"],
+input[type="submit"],
+input[type="button"] {
+    cursor: url("../assets/cursor/gauntlet-pointer.png") 16 16, pointer;
+}
+

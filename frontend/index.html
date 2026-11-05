@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minerva - Quiz Games</title>
+  <meta name="description" content="Minerva: game kuis bertema RPG. Pilih tema dan karakter, jawab soal, jaga HP-mu.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;800&family=Pixelify+Sans:wght@500;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/minerva.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/background/rain-background.css">
+  <link rel="icon" type="image/png" href="assets/brand/minerva-icon.png">
+</head>
+
+<body>
+
+
+  <div class="rain-scene" aria-hidden="true">
+    <canvas class="rain-canvas"></canvas>
+  </div>
+
+  <div id="pxnav"></div>
+
+  <main class="mv-main">
+
+    <section class="mv-hero">
+      <div class="mv-hero-text">
+        <h1>Uji Pengetahuanmu.</h1>
+        <p>Pilih tema dan karaktermu, lalu jawab soalnya. Setiap jawaban salah mengurangi HP-mu, jadi jawablah dengan
+          benar.</p>
+        <a href="#mulai" class="mv-btn">Pilih tema</a>
+      </div>
+      <div class="mv-hero-art">
+        <img id="mvOwl" class="mv-owl" src="assets/brand/owl-front.png" alt="Burung hantu Minerva bermahkota"
+          width="260" height="260" fetchpriority="high" hidden>
+      </div>
+    </section>
+
+    <ol id="mulai" class="mv-steps">
+
+      <li class="mv-step">
+        <span class="mv-num" aria-hidden="true">1</span>
+        <div class="mv-step-body">
+          <h2>Pilih tema kuis</h2>
+          <p>Tiap tema berisi soal yang berbeda.</p>
+          <div class="mv-card">
+            <label for="quizSelect" class="mv-label">Tema</label>
+            <select id="quizSelect" class="form-control">
+              <option value="">Memuat daftar kuis...</option>
+            </select>
+            <div id="quizDescriptionBox"></div>
+          </div>
+        </div>
+      </li>
+
+      <li class="mv-step">
+        <span class="mv-num" aria-hidden="true">2</span>
+        <div class="mv-step-body">
+          <h2>Pilih karakter</h2>
+          <p>Tiap karakter punya cara bertahan yang berbeda. Tekan Detail untuk melihat kemampuannya.</p>
+          <div id="characterList" class="character-grid">
+            <div style="grid-column: 1 / -1; color: var(--mv-mute);">Memuat karakter...</div>
+          </div>
+        </div>
+      </li>
+
+      <li class="mv-step">
+        <span class="mv-num" aria-hidden="true">3</span>
+        <div class="mv-step-body">
+          <h2>Siap bermain</h2>
+          <p>Periksa namamu, lalu mulai.</p>
+          <div class="mv-card">
+            <label for="playerNameInput" class="mv-label">Nama pemain</label>
+            <input type="text" id="playerNameInput" class="mv-input" placeholder="Tulis namamu" maxlength="30"
+              autocomplete="nickname">
+            <p id="nameHint" class="mv-hint">Masuk ke akunmu agar skor tercatat di leaderboard.</p>
+            <fieldset class="mv-count">
+              <legend class="mv-label">Jumlah soal</legend>
+              <div class="mv-count-row">
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="10" checked><span>10</span></label>
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="15"><span>15</span></label>
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="20"><span>20</span></label>
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="30"><span>30</span></label>
+              </div>
+              <p class="mv-hint">Jawaban salah mengurangi HP, besarnya dibagi rata dari jumlah soal.</p>
+            </fieldset>
+
+            <button id="btnStartGame" type="button" class="mv-btn mv-btn--block" style="margin-top: 18px;">Mulai
+              bermain</button>
+          </div>
+        </div>
+      </li>
+
+    </ol>
+
+  </main>
+
+  <div id="charModal" class="char-modal" hidden>
+    <div class="char-modal-box" role="dialog" aria-modal="true" aria-labelledby="cmName">
+      <button type="button" id="cmClose" class="char-modal-close" aria-label="Tutup">&#10005;</button>
+
+      <div class="cm-left">
+        <div class="cm-stage"><img id="cmImg" class="cm-img" alt="" width="140" height="140"></div>
+        <span id="cmType" class="char-type-badge"></span>
+      </div>
+
+      <div class="cm-right">
+        <h2 id="cmName"></h2>
+        <h3>Latar belakang</h3>
+        <p id="cmLore"></p>
+        <h3>Kemampuan</h3>
+        <p id="cmSkill"></p>
+        <p class="cm-note">Kemampuan ini hanya berlaku di mode Survival.</p>
+        <button type="button" id="cmPick" class="mv-btn">Pilih karakter ini</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/rain-background.js" defer></script>
+  <script src="js/navbar.js" defer></script>
+  <script src="js/app.js"></script>
+  <script src="js/dropdown.js"></script>
+  <script src="js/mascot.js"></script>
+
+</body>
+
+</html>

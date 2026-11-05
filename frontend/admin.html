@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola kuis - Minerva</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;800&family=Pixelify+Sans:wght@500;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/minerva.css">
+  <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="icon" type="image/png" href="assets/brand/minerva-icon.png">
+</head>
+
+<body>
+
+  <div id="pxnav"></div>
+
+  <main class="mv-main ad-main">
+    <h1>Kelola kuis</h1>
+    <p class="ad-lead">Atur kuis, soal, dan pilihan jawaban. Perubahan langsung tersimpan di database.</p>
+
+    <section class="mv-card ad-card" aria-labelledby="quizListTitle">
+      <div class="ad-head">
+        <h2 id="quizListTitle">Daftar kuis</h2>
+        <button type="button" id="btnOpenCreateQuizModal" class="mv-btn ad-btn-auto">Tambah kuis</button>
+      </div>
+      <div class="ad-scroll" tabindex="0" role="region" aria-label="Tabel kuis">
+        <table class="ad-table">
+          <thead>
+            <tr><th scope="col">ID</th><th scope="col">Judul</th><th scope="col">Deskripsi</th><th scope="col">Dibuat</th><th scope="col">Aksi</th></tr>
+          </thead>
+          <tbody id="quizTableBody">
+            <tr><td colspan="5" class="ad-msg">Memuat daftar kuis...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="questionsSection" class="mv-card ad-card" aria-labelledby="activeQuizTitle" hidden>
+      <div class="ad-head">
+        <div>
+          <p class="ad-kicker">Kuis dipilih</p>
+          <h2 id="activeQuizTitle">Judul kuis</h2>
+        </div>
+        <div class="ad-row-actions">
+          <button type="button" id="btnOpenImport" class="btn-detail">Impor CSV</button>
+          <button type="button" id="btnOpenCreateQuestionModal" class="mv-btn ad-btn-auto">Tambah soal</button>
+        </div>
+      </div>
+      <div id="questionsContainer"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="ad-toast" role="alert" hidden></div>
+
+  <!-- Tambah / edit kuis -->
+  <div id="quizModal" class="ad-overlay" hidden>
+    <div class="ad-dialog" role="dialog" aria-modal="true" aria-labelledby="quizModalTitle">
+      <h2 id="quizModalTitle">Tambah kuis</h2>
+      <input type="hidden" id="quizIdInput" value="">
+      <div class="ad-field">
+        <label for="quizTitleInput" class="mv-label">Judul kuis</label>
+        <input type="text" id="quizTitleInput" class="mv-input" maxlength="120" placeholder="Contoh: Pemrograman OOP C++">
+      </div>
+      <div class="ad-field">
+        <label for="quizDescInput" class="mv-label">Deskripsi</label>
+        <textarea id="quizDescInput" class="mv-input ad-area" rows="3" placeholder="Ringkasan materi kuis"></textarea>
+      </div>
+      <p class="ad-err" id="quizModalErr" role="alert" hidden></p>
+      <div class="ad-actions">
+        <button type="button" id="btnSaveQuiz" class="mv-btn">Simpan kuis</button>
+        <button type="button" id="btnCancelQuizModal" class="btn-detail">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tambah soal baru beserta pilihan -->
+  <div id="questionModal" class="ad-overlay" hidden>
+    <div class="ad-dialog ad-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="questionModalTitle">
+      <h2 id="questionModalTitle">Tambah soal</h2>
+      <input type="hidden" id="modalQuestionId" value="">
+      <div class="ad-field">
+        <label for="questionTextInput" class="mv-label">Teks soal</label>
+        <textarea id="questionTextInput" class="mv-input ad-area" rows="2" placeholder="Tulis soal di sini"></textarea>
+      </div>
+      <div class="ad-field">
+        <label for="questionDiffInput" class="mv-label">Tingkat kesulitan</label>
+        <select id="questionDiffInput" class="mv-input">
+          <option value="easy">Mudah</option>
+          <option value="normal" selected>Sedang</option>
+          <option value="hard">Sulit</option>
+        </select>
+      </div>
+      <fieldset class="ad-field ad-opts">
+        <legend class="mv-label">Pilihan jawaban (2 sampai 5, tepat satu benar)</legend>
+        <div id="optionRowsContainer"></div>
+        <button type="button" id="btnAddOptionRow" class="btn-detail">Tambah pilihan</button>
+      </fieldset>
+      <p class="ad-err" id="questionModalErr" role="alert" hidden></p>
+      <div class="ad-actions">
+        <button type="button" id="btnSaveQuestion" class="mv-btn">Simpan soal</button>
+        <button type="button" id="btnCancelQuestionModal" class="btn-detail">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Impor soal dari CSV atau tempelan Excel -->
+  <div id="importModal" class="ad-overlay" hidden>
+    <div class="ad-dialog ad-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+      <h2 id="importTitle">Impor soal</h2>
+      <p class="ad-dlg-msg">Kolom: soal, A, B, C, D, E, benar, tingkat. Baris pertama boleh judul kolom. Tingkat: mudah, sedang, atau sulit (kosong = sedang).</p>
+      <div class="ad-field">
+        <label for="importFile" class="mv-label">Pilih file CSV</label>
+        <input type="file" id="importFile" accept=".csv,.txt,text/csv,text/plain" class="ad-file">
+      </div>
+      <div class="ad-field">
+        <label for="importText" class="mv-label">Atau tempel dari Excel</label>
+        <textarea id="importText" class="mv-input ad-area" rows="5" spellcheck="false"></textarea>
+      </div>
+      <p class="ad-dlg-msg" id="importSummary" aria-live="polite"></p>
+      <ol class="ad-preview" id="importPreview"></ol>
+      <ul class="ad-err ad-err-list" id="importErrors" role="alert" hidden></ul>
+      <p class="ad-err" id="importErr" role="alert" hidden></p>
+      <div class="ad-actions">
+        <button type="button" id="btnSendImport" class="mv-btn" disabled>Impor</button>
+        <button type="button" id="btnCancelImport" class="btn-detail">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dialog serbaguna: konfirmasi, ubah teks, pilihan jawaban -->
+  <div id="dlg" class="ad-overlay" hidden>
+    <div class="ad-dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+      <h2 id="dlgTitle">Konfirmasi</h2>
+      <p id="dlgMsg" class="ad-dlg-msg"></p>
+      <div class="ad-field" id="dlgTextWrap" hidden>
+        <label for="dlgText" class="mv-label" id="dlgTextLabel">Teks</label>
+        <textarea id="dlgText" class="mv-input ad-area" rows="2"></textarea>
+      </div>
+      <label class="ad-check" id="dlgCheckWrap" hidden><input type="checkbox" id="dlgCheck"> <span>Jadikan kunci jawaban benar</span></label>
+      <p class="ad-err" id="dlgErr" role="alert" hidden></p>
+      <div class="ad-actions">
+        <button type="button" id="dlgOk" class="mv-btn">OK</button>
+        <button type="button" id="dlgCancel" class="btn-detail">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/navbar.js" defer></script>
+  <script src="js/admin.js"></script>
+</body>
+
+</html>

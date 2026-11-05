@@ -1,0 +1,69 @@
+# =========================
+# ENVIRONMENT & SECRETS
+# =========================
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# =========================
+# BACKEND BUILD
+# =========================
+backend/build/
+backend/bin/
+backend/obj/
+*.exe
+*.dll
+*.o
+*.obj
+*.pdb
+
+# =========================
+# DATABASE LOCAL
+# =========================
+*.db
+*.sqlite
+*.sqlite3
+
+# =========================
+# FRONTEND DEPENDENCIES
+# =========================
+node_modules/
+dist/
+.vite/
+
+# =========================
+# LOGS & CACHE
+# =========================
+*.log
+logs/
+.cache/
+.temp/
+tmp/
+
+# =========================
+# EDITOR
+# =========================
+.idea/
+.vscode/
+
+# =========================
+# OS
+# =========================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Build files
+build/
+cmake-build-*/
+
+
+# Old Git backup
+.git_lama_backup/
+
+# Local configuration
+/config.json
+/quiz_client.cnf

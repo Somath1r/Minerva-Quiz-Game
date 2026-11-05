@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bermain - Minerva</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;800&family=Pixelify+Sans:wght@500;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/minerva.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="icon" type="image/png" href="assets/brand/minerva-icon.png">
+</head>
+
+<body>
+
+  <div id="pxnav"></div>
+
+  <main class="gm-main">
+    <div class="game-hud">
+      <div class="hud-player-info">
+        <div class="hud-avatar">
+          <img id="hudAvatarImg" src="assets/characters/knight_idle.svg" alt="">
+        </div>
+        <div>
+          <div class="hud-meta-name" id="hudPlayerName">Pemain</div>
+          <div class="hud-meta-quiz" id="hudQuizTitle">Memuat kuis...</div>
+        </div>
+      </div>
+      <div class="hud-hp-box">
+        <div class="hp-label-row"><span>HP</span><span class="hp-text" id="hpTextDisplay">100 / 100</span></div>
+        <div class="hp-bar-frame">
+          <div class="hp-bar-fill" id="hpBarFill" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="battle-arena" id="battleArena">
+      <div class="character-stage">
+        <img id="characterSprite" class="character-sprite" src="assets/characters/knight_idle.svg" alt="Karakter kamu">
+      </div>
+      <div id="enemyProjectile" class="projectile"></div>
+      <div id="floatingIndicator" class="floating-indicator" aria-live="polite"></div>
+      <img id="enemySprite" class="enemy-sprite" src="assets/sprites/enemy-slingshot.png" alt="Musuh dengan ketapel">
+    </div>
+
+    <section class="question-box" id="questionContainer" aria-live="polite">
+      <div class="question-header">
+        <span class="question-number" id="questionIndexBadge">Soal 1</span>
+        <span class="timer-text" id="timerText" aria-live="off"></span>
+        <span class="progress-pill" id="progressPill">0 dari 0 terjawab</span>
+      </div>
+      <div class="timer-bar" aria-hidden="true">
+        <div class="timer-bar-fill" id="timerFill"></div>
+      </div>
+      <h1 class="question-text" id="questionText">Memuat soal...</h1>
+      <div class="options-list" id="optionsList"></div>
+      <p class="game-msg" id="gameMsg" role="alert" hidden></p>
+      <div class="quiz-nav-row">
+        <a class="btn-detail" id="btnBack" href="index.html" hidden>Kembali ke beranda</a>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-overlay" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultBanner">
+    <div class="modal-content">
+      <div class="modal-header">
+        <img id="resultPose" class="result-character-pose" src="assets/sprites/owl-happy.png" alt="">
+        <h2 class="result-banner" id="resultBanner">Hasil</h2>
+        <p class="result-subtitle" id="resultSubtitle"></p>
+      </div>
+      <div class="result-stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Skor</div>
+          <div class="stat-val" id="statFinalScore">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">HP akhir</div>
+          <div class="stat-val" id="statFinalHp">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Status</div>
+          <div class="stat-val" id="statGameStatus">-</div>
+        </div>
+      </div>
+      <div class="review-section">
+        <h3 class="review-heading">Jawaban salah</h3>
+        <div id="wrongQuestionsList"></div>
+      </div>
+      <div class="review-section">
+        <h3 class="review-heading">Jawaban benar</h3>
+        <div id="correctQuestionsList"></div>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="mv-btn" id="btnPlayAgain">Main lagi</button>
+        <button type="button" class="btn-detail" id="btnGameLeaderboard">Lihat leaderboard</button>
+        <a class="btn-detail" href="index.html">Ke beranda</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/navbar.js" defer></script>
+  <script src="js/game.js"></script>
+</body>
+
+</html>

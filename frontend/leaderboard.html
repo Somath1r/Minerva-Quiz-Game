@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaderboard - Minerva</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;800&family=Pixelify+Sans:wght@500;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/minerva.css">
+  <link rel="stylesheet" href="css/leaderboard.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="icon" type="image/png" href="assets/brand/minerva-icon.png">
+</head>
+
+<body>
+
+  <div id="pxnav"></div>
+
+  <main class="mv-main lb-main">
+    <h1>Leaderboard</h1>
+    <p class="lb-lead">Sepuluh skor tertinggi untuk setiap tema kuis.</p>
+
+    <div class="mv-card lb-card">
+      <label for="quizSelect" class="mv-label">Tema</label>
+      <select id="quizSelect" class="form-control">
+        <option value="">Memuat daftar kuis...</option>
+      </select>
+
+      <div class="lb-scroll" tabindex="0" role="region" aria-label="Tabel peringkat">
+        <table class="lb-table">
+          <thead>
+            <tr>
+              <th scope="col">Peringkat</th>
+              <th scope="col">Pemain</th>
+              <th scope="col">Karakter</th>
+              <th scope="col">Skor</th>
+              <th scope="col">Sisa HP</th>
+              <th scope="col">Waktu</th>
+            </tr>
+          </thead>
+          <tbody id="lbBody">
+            <tr><td colspan="6" class="lb-msg">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/navbar.js" defer></script>
+  <script src="js/leaderboard.js"></script>
+  <script src="js/dropdown.js"></script>
+
+</body>
+
+</html>

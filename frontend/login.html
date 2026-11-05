@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Masuk - Minerva</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;800&family=Pixelify+Sans:wght@500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/minerva.css">
+    <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/navbar.css">
+    <link rel="stylesheet" href="css/background/rain-background.css">
+    <link rel="icon" type="image/png" href="assets/brand/minerva-icon.png">
+</head>
+
+<body>
+
+    <div class="rain-scene" aria-hidden="true">
+        <canvas class="rain-canvas"></canvas>
+    </div>
+
+    <div class="pixel-lightning" aria-hidden="true">
+        <div class="pixel-bolt"></div>
+    </div>
+
+    <div id="pxnav"></div>
+
+    <main class="login-wrap">
+        <div class="login-hero">
+            <img class="login-mascot" src="assets/brand/owl-front.png" alt="Burung hantu Minerva bermahkota" width="267"
+                height="267" fetchpriority="high">
+            <p class="login-bubble" id="bubble" aria-live="polite">Login dulu supaya progresmu tersimpan.</p>
+        </div>
+
+        <section class="login-card" data-mode="login" aria-labelledby="loginTitle">
+            <h1 id="loginTitle" class="visually-hidden">Masuk atau daftar</h1>
+
+            <div id="authArea">
+                <div class="login-tabs" id="tabList" role="tablist" aria-label="Pilih masuk atau daftar">
+                    <button type="button" role="tab" id="tabLogin" data-mode="login" aria-selected="true"
+                        class="login-tab">Masuk</button>
+                    <button type="button" role="tab" id="tabRegister" data-mode="register" aria-selected="false"
+                        class="login-tab">Daftar</button>
+                </div>
+
+                <div id="errorSummary" class="login-error-summary" role="alert" tabindex="-1" hidden></div>
+
+                <form id="authForm" novalidate>
+                    <div class="field">
+                        <label for="username">Username</label>
+                        <input id="username" name="username" type="text" autocomplete="username" maxlength="20"
+                            autocapitalize="off" spellcheck="false" placeholder="Huruf, angka, atau _"
+                            aria-describedby="username-error">
+                        <p class="field-error" id="username-error"></p>
+                    </div>
+
+                    <div class="field">
+                        <label for="password">Password</label>
+                        <div class="pw-wrap">
+                            <input id="password" name="password" type="password" autocomplete="current-password"
+                                maxlength="72" placeholder="Minimal 8 karakter" aria-describedby="password-error">
+                            <button type="button" id="pwToggle" class="pw-toggle" aria-pressed="false"
+                                aria-label="Tampilkan password">
+                                <svg id="eyeIcon" class="eye" data-frame="3" viewBox="0 0 16 16"
+                                    shape-rendering="crispEdges" aria-hidden="true">
+                                    <path class="f0"
+                                        d="M5 4h6v1H5zM3 5h2v1H3zM11 5h2v1h-2zM1 6h2v1H1zM13 6h2v1h-2zM0 7h1v2H0zM15 7h1v2h-1zM1 9h2v1H1zM13 9h2v1h-2zM3 10h2v1H3zM11 10h2v1h-2zM5 11h6v1H5zM7 6h2v1H7zM6 7h4v2H6zM7 9h2v1H7z" />
+                                    <path class="f1"
+                                        d="M4 6h8v1H4zM2 7h2v1H2zM12 7h2v1h-2zM0 8h2v1H0zM14 8h2v1h-2zM2 9h2v1H2zM12 9h2v1h-2zM4 10h8v1H4zM7 7h2v1H7zM6 8h4v1H6zM7 9h2v1H7z" />
+                                    <path class="f2" d="M4 7h8v1H4zM1 8h14v1H1zM4 9h8v1H4z" />
+                                    <path class="f3"
+                                        d="M0 7h2v1H0zM2 8h2v1H2zM4 9h8v1H4zM12 8h2v1h-2zM14 7h2v1h-2zM4 10h1v1H4zM7 10h2v1H7zM11 10h1v1h-1z" />
+                                </svg>
+                            </button>
+                        </div>
+                        <p class="field-error" id="password-error"></p>
+                    </div>
+
+                    <div class="field" id="confirmField" hidden>
+                        <label for="confirm">Ulangi password</label>
+                        <input id="confirm" name="confirm" type="password" autocomplete="new-password" maxlength="72"
+                            aria-describedby="confirm-error">
+                        <p class="field-error" id="confirm-error"></p>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="mv-btn mv-btn--block login-submit">Masuk</button>
+                </form>
+
+                <div class="login-or"><span>atau</span></div>
+
+                <button type="button" id="guestToggle" class="login-guest" aria-expanded="false"
+                    aria-controls="guestPanel">Main sebagai tamu</button>
+
+                <form id="guestPanel" class="guest-panel" hidden novalidate>
+                    <div class="field">
+                        <label for="guestName">Nama pemain</label>
+                        <input id="guestName" type="text" maxlength="20" autocomplete="nickname"
+                            placeholder="Tulis namamu" aria-describedby="guestName-error">
+                        <p class="field-error" id="guestName-error"></p>
+                    </div>
+                    <p class="login-note">Tamu hanya bisa mode Klasik, tanpa hadiah, dan skornya tidak masuk
+                        leaderboard.</p>
+                    <button type="submit" id="guestSubmit" class="mv-btn mv-btn--block">Mulai main</button>
+                </form>
+            </div>
+
+            <div id="signedIn" class="signed-in" hidden>
+                <p class="signed-in-text">Kamu sudah masuk sebagai <strong id="signedName"></strong>.</p>
+                <a id="signedGo" href="index.html" class="mv-btn mv-btn--block">Lanjut main</a>
+                <button type="button" id="signedOut" class="login-guest">Keluar dan ganti akun</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="js/pixel-lightning.js" defer></script>
+    <script src="js/rain-background.js" defer></script>
+    <script src="js/navbar.js" defer></script>
+    <script src="js/login.js"></script>
+</body>
+
+</html>

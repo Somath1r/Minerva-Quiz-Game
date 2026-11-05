@@ -1,0 +1,140 @@
+/* NAVBAR MINERVA. Semua class berawalan "pxnav-" agar tidak bentrok dengan CSS lain. */
+:root {
+  --pxn-bg: #0e1a1c;
+  --pxn-panel: #15262a;
+  --pxn-panel-2: #1d3338;
+  --pxn-line: #2f4a50;
+  --pxn-edge: #5a7b82;
+  --pxn-ink: #f4edd9;
+  --pxn-mute: #b3c2bd;
+  --pxn-gold: #ffd23f;
+  --pxn-gold-dk: #b9830a;
+  --pxn-on-gold: #1b1300;
+  --pxn-h: 64px;
+  --pxn-font: "Pixelify Sans", "Press Start 2P", monospace;
+}
+
+#pxnav { display: block; width: 100%; flex: 0 0 auto; align-self: stretch; }
+.pxnav {
+  position: sticky; top: 0; z-index: 70; width: 100%;
+  background: rgba(14, 26, 28, .96); border-bottom: 4px solid var(--pxn-line);
+  font-family: var(--pxn-font); color: var(--pxn-ink);
+}
+.pxnav-in {
+  width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 24px; height: var(--pxn-h);
+  display: flex; align-items: center; justify-content: space-between; gap: 24px;
+}
+
+/* logo */
+.pxnav-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; flex-shrink: 0; }
+.pxnav-logo { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
+.pxnav-word { font-size: 27px; font-weight: 700; line-height: 1; color: var(--pxn-ink); letter-spacing: .02em; }
+.pxnav-brand:focus-visible { outline: 3px solid var(--pxn-gold); outline-offset: 6px; }
+
+/* menu */
+.pxnav-menu { display: flex; align-items: center; gap: 12px; }
+.pxnav-links { display: flex; align-items: center; gap: 4px; }
+.pxnav-actions { display: flex; align-items: center; gap: 14px; margin-left: 12px; min-width: 96px; justify-content: flex-end; }
+
+.pxnav-link {
+  position: relative; display: inline-flex; align-items: center; height: 44px; padding: 0 14px 0 32px;
+  font-size: 19px; color: var(--pxn-mute); text-decoration: none; white-space: nowrap;
+}
+.pxnav-link::before {
+  content: ""; position: absolute; left: 12px; top: 50%; width: 9px; height: 12px; margin-top: -6px;
+  background: var(--pxn-ink); opacity: 0; transform: translateX(-4px);
+  clip-path: polygon(0 0, 33.3% 0, 33.3% 16.6%, 66.6% 16.6%, 66.6% 33.3%, 100% 33.3%, 100% 66.6%, 66.6% 66.6%, 66.6% 83.3%, 33.3% 83.3%, 33.3% 100%, 0 100%);
+  transition: transform .12s steps(2), opacity .12s steps(1);
+}
+.pxnav-link:hover { color: var(--pxn-ink); }
+.pxnav-link:hover::before, .pxnav-link:focus-visible::before { opacity: 1; transform: none; }
+.pxnav-link:focus-visible { outline: 3px solid var(--pxn-gold); outline-offset: 2px; }
+.pxnav-link[aria-current="page"] { color: var(--pxn-gold); }
+.pxnav-link[aria-current="page"]::before { opacity: 1; transform: none; background: var(--pxn-gold); }
+
+/* tombol: emas = aksi utama (Masuk), gelap = aksi kedua (Keluar) */
+.pxnav-btn {
+  --c: var(--pxn-gold); --d: var(--pxn-gold-dk); --face: var(--pxn-gold); --ink: var(--pxn-on-gold);
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 44px; padding: 0 20px; margin: 4px; font: 700 18px var(--pxn-font); color: var(--ink);
+  background: var(--face); border: 0; border-radius: 0; cursor: pointer; text-decoration: none; white-space: nowrap;
+  box-shadow: 0 -4px 0 0 var(--c), -4px 0 0 0 var(--c), 4px 0 0 0 var(--c), 0 4px 0 0 var(--d);
+  transition: transform .08s steps(2);
+}
+.pxnav-btn:hover { transform: translateY(-2px); }
+.pxnav-btn:active { transform: translateY(4px); box-shadow: 0 -4px 0 0 var(--c), -4px 0 0 0 var(--c), 4px 0 0 0 var(--c); }
+.pxnav-btn:disabled { cursor: not-allowed; opacity: .6; }
+.pxnav-btn:focus-visible { outline: 3px solid var(--pxn-ink); outline-offset: 8px; }
+.pxnav-btn--ghost { --c: var(--pxn-edge); --d: var(--pxn-line); --face: var(--pxn-panel-2); --ink: var(--pxn-ink); }
+.pxnav-btn--ghost:hover { --c: var(--pxn-ink); }
+.pxnav-btn--block { display: flex; width: calc(100% - 8px); }
+
+.pxnav-coin { width: 14px; height: 14px; flex-shrink: 0; }
+
+/* akun */
+.pxnav-coins { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; color: var(--pxn-gold); }
+.pxnav-user { position: relative; }
+.pxnav-me {
+  --c: var(--pxn-edge);
+  display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 3px; padding: 4px 12px 4px 4px; cursor: pointer;
+  font: 700 18px var(--pxn-font); color: var(--pxn-ink); background: var(--pxn-panel); border: 0; border-radius: 0;
+  box-shadow: 0 -3px 0 0 var(--c), 0 3px 0 0 var(--c), -3px 0 0 0 var(--c), 3px 0 0 0 var(--c);
+}
+.pxnav-me:hover, .pxnav-user.is-open .pxnav-me { --c: var(--pxn-gold); }
+.pxnav-me:focus-visible { outline: 3px solid var(--pxn-gold); outline-offset: 6px; }
+.pxnav-me-name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pxnav-caret { color: var(--pxn-gold); font-size: 10px; transition: transform .12s steps(2); }
+.pxnav-user.is-open .pxnav-caret { transform: rotate(180deg); }
+.pxnav-ava {
+  width: 36px; height: 36px; display: grid; place-items: center; flex-shrink: 0; font: 700 18px var(--pxn-font); color: var(--pxn-on-gold);
+  background: var(--ava, var(--pxn-ink));
+  clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
+}
+/* peran dibedakan lewat warna dan teks: admin emas, pemain krem, tamu abu */
+.pxnav-user[data-role="admin"] { --ava: var(--pxn-gold); }
+.pxnav-user[data-role="player"] { --ava: var(--pxn-ink); }
+.pxnav-user[data-role="guest"] { --ava: var(--pxn-mute); }
+
+.pxnav-pop {
+  display: none; position: absolute; right: 3px; top: calc(100% + 14px); width: 270px; padding: 18px;
+  background: var(--pxn-panel); border: 4px solid var(--pxn-gold); box-shadow: 6px 6px 0 #070e0f;
+}
+.pxnav-user.is-open .pxnav-pop { display: block; }
+.pxnav-pop-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.pxnav-pop-head .pxnav-ava { width: 44px; height: 44px; font-size: 24px; }
+.pxnav-pop-name { display: block; font: 700 21px var(--pxn-font); color: var(--pxn-ink); word-break: break-all; line-height: 1.1; }
+.pxnav-pop-role { display: block; margin-top: 2px; font: 600 15px var(--pxn-font); color: var(--ava, var(--pxn-ink)); }
+.pxnav-stats { list-style: none; margin: 0 0 14px; padding: 12px 0; border-top: 3px solid var(--pxn-line); border-bottom: 3px solid var(--pxn-line); font: 600 17px var(--pxn-font); }
+.pxnav-stats li { display: flex; justify-content: space-between; padding: 2px 0; }
+.pxnav-stats span { color: var(--pxn-mute); }
+
+/* tombol menu (HP) */
+.pxnav-burger { display: none; width: 48px; height: 48px; padding: 0; border: 0; cursor: pointer; background: transparent; color: var(--pxn-ink); }
+.pxnav-burger i {
+  display: block; width: 24px; height: 20px; margin: auto;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 24px 4px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 8px / 24px 4px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 16px / 24px 4px no-repeat;
+}
+.pxnav-burger:focus-visible { outline: 3px solid var(--pxn-gold); outline-offset: 2px; }
+.pxnav.is-open .pxnav-burger { color: var(--pxn-gold); }
+
+@media (max-width: 860px) {
+  .pxnav-in { padding: 0 16px; }
+  .pxnav-burger { display: block; }
+  .pxnav-menu {
+    display: none; position: absolute; left: 0; right: 0; top: var(--pxn-h); flex-direction: column; align-items: stretch;
+    gap: 8px; padding: 12px 16px 24px; background: var(--pxn-bg); border-bottom: 4px solid var(--pxn-line);
+  }
+  .pxnav.is-open .pxnav-menu { display: flex; }
+  .pxnav-links { flex-direction: column; align-items: stretch; }
+  .pxnav-link { height: 48px; font-size: 21px; }
+  .pxnav-actions { flex-direction: column; align-items: stretch; margin: 8px 0 0; gap: 14px; min-width: 0; }
+  .pxnav-me { display: none; }
+  .pxnav-pop { display: block; position: static; width: auto; margin: 0 4px; box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pxnav-btn, .pxnav-link::before, .pxnav-caret { transition: none; }
+}

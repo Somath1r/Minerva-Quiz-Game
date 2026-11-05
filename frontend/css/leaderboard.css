@@ -1,0 +1,27 @@
+/* HALAMAN LEADERBOARD. Memakai token dari minerva.css. */
+.lb-main { max-width: 900px; }
+.lb-main h1 { font-size: clamp(34px, 5vw, 48px); margin-bottom: 8px; }
+.lb-lead { margin-bottom: 28px; font-size: 18px; color: var(--mv-mute); }
+.lb-card { padding: 24px; }
+.lb-scroll { margin-top: 24px; overflow-x: auto; }
+.lb-scroll:focus-visible { outline-offset: 2px; }
+
+.lb-table { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 17px; }
+.lb-table th {
+  padding: 10px 14px; text-align: left; font: 700 17px var(--mv-head); color: var(--mv-mute);
+  border-bottom: 3px solid var(--mv-edge);
+}
+.lb-table td { padding: 14px; border-bottom: 2px solid var(--mv-line); }
+.lb-table tbody tr:last-child td { border-bottom: 0; }
+.lb-rank { width: 96px; font: 700 20px var(--mv-head); color: var(--mv-mute); }
+.lb-rank.top { color: var(--mv-gold); }
+.lb-name { font-weight: 800; word-break: break-word; }
+.lb-score { font: 700 19px var(--mv-head); color: var(--mv-gold); }
+.lb-hp-out { color: var(--mv-red); }
+.lb-time { font-size: 15px; color: var(--mv-mute); }
+.lb-msg { padding: 28px 14px !important; text-align: center; color: var(--mv-mute); }
+.lb-msg.is-error { color: var(--mv-red); }
+
+@media (max-width: 520px) {
+  .lb-card { padding: 16px; }
+}

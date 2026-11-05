@@ -1,0 +1,336 @@
+// Halaman game klasik: server memegang keadaan permainan (/api/runs), halaman ini hanya menampilkan.
+document.addEventListener('DOMContentLoaded', async () => {
+  const params = new URLSearchParams(location.search);
+  const quizId = parseInt(params.get('quizId'), 10) || 1;
+  const characterId = parseInt(params.get('charId'), 10) || 1;
+  const count = parseInt(params.get('count'), 10) || 10;
+  const playerName = params.get('name') || 'Petualang';
+  let runId = parseInt(params.get('run'), 10) || 0;   // ada setelah mulai, supaya refresh melanjutkan
+
+  let character = null;
+  let current = null;          // soal yang sedang tampil
+  let busy = false;
+  let deadline = 0;
+  let limitMs = 1;
+  let tick = null;
+  const review = [];           // tinjauan untuk modal hasil (hilang bila halaman dimuat ulang)
+  const HURT_HP_THRESHOLD = 50;
+  const HOLD_MS = { ok: 1400, bad: 2200 };   // jeda baca umpan balik sebelum soal berikutnya
+
+  const $ = (id) => document.getElementById(id);
+  const hudAvatarImg = $('hudAvatarImg'), hudPlayerName = $('hudPlayerName'), hudQuizTitle = $('hudQuizTitle');
+  const hpBarFill = $('hpBarFill'), hpTextDisplay = $('hpTextDisplay');
+  const characterSprite = $('characterSprite'), enemySprite = $('enemySprite');
+  const enemyProjectile = $('enemyProjectile'), floatingIndicator = $('floatingIndicator');
+  const questionIndexBadge = $('questionIndexBadge'), timerText = $('timerText'), progressPill = $('progressPill');
+  const timerFill = $('timerFill');
+  const questionText = $('questionText'), optionsList = $('optionsList'), gameMsg = $('gameMsg'), btnBack = $('btnBack');
+  const resultModal = $('resultModal'), resultBanner = $('resultBanner'), resultSubtitle = $('resultSubtitle'), resultPose = $('resultPose');
+  const statFinalScore = $('statFinalScore'), statFinalHp = $('statFinalHp'), statGameStatus = $('statGameStatus');
+  const wrongList = $('wrongQuestionsList'), correctList = $('correctQuestionsList');
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? Math.min(ms, 120) : ms));
+  const hold = (ms) => new Promise((r) => setTimeout(r, ms));   // waktu baca, tidak dipersingkat
+  const escapeHtml = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+
+  function say(text, isError) {
+    gameMsg.textContent = text;
+    gameMsg.classList.toggle('is-error', !!isError);
+    gameMsg.hidden = !text;
+  }
+
+  async function api(method, path, body) {
+    try {
+      const res = await fetch(path, {
+        method,
+        credentials: 'same-origin',
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined
+      });
+      let data = {};
+      try { data = await res.json(); } catch (e) { /* balasan tanpa isi */ }
+      return { status: res.status, data };
+    } catch (e) {
+      return { status: 0, data: { error: 'Tidak bisa menghubungi server.' } };
+    }
+  }
+
+  function fatal(text) {
+    stopTimer();
+    timerText.textContent = '';
+    timerFill.style.width = '0';
+    questionIndexBadge.textContent = 'Tidak bisa bermain';
+    questionText.textContent = text;
+    questionText.classList.add('error-text');
+    optionsList.replaceChildren();
+    say('');
+    btnBack.hidden = false;
+  }
+
+  hudPlayerName.textContent = playerName;
+  document.title = `${playerName} bermain - Minerva`;
+
+  try {
+    const res = await fetch('/api/characters');
+    const all = await res.json();
+    character = all.find((c) => c.id === characterId) || all[0];
+    hudAvatarImg.src = character.sprite_idle;
+    characterSprite.src = character.sprite_idle;
+  } catch (err) {
+    console.error('Gagal memuat karakter:', err);
+  }
+
+  api('GET', '/api/quizzes').then(({ status, data }) => {
+    const q = status === 200 && Array.isArray(data) ? data.find((x) => x.id === quizId) : null;
+    hudQuizTitle.textContent = q ? q.title : 'Kuis';
+  });
+
+  // ---------- Mulai atau lanjutkan ----------
+  if (runId) {
+    const r = await api('GET', `/api/runs/${runId}`);
+    if (r.status !== 200) {
+      return fatal(r.status === 404 || r.status === 401
+        ? 'Permainan ini tidak ditemukan atau sesimu sudah berakhir.'
+        : (r.data.error || 'Gagal memuat permainan.'));
+    }
+    if (!r.data.question) return fatal('Permainan ini sudah selesai.');
+    updateHp(r.data.hp);
+    showQuestion(r.data.question, performance.now());
+  } else {
+    const body = { quiz_id: quizId, character_id: characterId, count };
+    let r = await api('POST', '/api/runs', body);
+    if (r.status === 401) {   // belum punya sesi: main sebagai tamu dengan nama yang diketik
+      const g = await api('POST', '/api/auth/guest', { name: playerName });
+      if (g.status !== 200) return fatal(g.data.error || 'Tidak bisa masuk sebagai tamu.');
+      r = await api('POST', '/api/runs', body);
+    }
+    if (r.status !== 200 && r.status !== 201) return fatal(r.data.error || 'Gagal memulai permainan.');
+    runId = r.data.run_id;
+    params.set('run', runId);
+    history.replaceState(null, '', `game.html?${params}`);
+    updateHp(r.data.hp);
+    showQuestion(r.data.question, performance.now());
+  }
+
+  // ---------- Soal dan timer ----------
+  function showQuestion(q, receivedAt, focusFirst) {
+    current = q;
+    busy = false;
+    questionIndexBadge.textContent = `Soal ${q.position} dari ${q.total}`;
+    progressPill.textContent = `${q.position - 1} dari ${q.total} terjawab`;
+    questionText.textContent = q.question_text;
+    say('');
+
+    optionsList.replaceChildren();
+    const letters = ['A', 'B', 'C', 'D', 'E'];
+    q.options.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'option-btn';
+      b.dataset.id = opt.id;
+      b.innerHTML = `<span class="option-key">${letters[i] || i + 1}</span><span class="option-label">${escapeHtml(opt.option_text)}</span>`;
+      b.addEventListener('click', () => choose(opt, b));
+      optionsList.appendChild(b);
+    });
+    if (focusFirst) optionsList.firstElementChild.focus({ preventScroll: true });
+    startTimer(receivedAt + q.remaining_ms, q.time_limit_sec * 1000);
+  }
+
+  function startTimer(at, limit) {
+    stopTimer();
+    deadline = at;
+    limitMs = limit;
+    paintTimer();
+    tick = setInterval(paintTimer, 250);
+  }
+
+  function stopTimer() {
+    if (tick) clearInterval(tick);
+    tick = null;
+  }
+
+  function paintTimer() {
+    const left = Math.max(0, deadline - performance.now());
+    const text = `Sisa ${Math.ceil(left / 1000)} dtk`;
+    if (timerText.textContent !== text) timerText.textContent = text;
+    const low = left <= 5000;
+    timerText.classList.toggle('is-low', low);
+    timerFill.style.width = `${Math.min(100, (left / limitMs) * 100)}%`;
+    timerFill.classList.toggle('is-low', low);
+    if (left <= 0) {   // waktu habis: server menghitungnya salah
+      stopTimer();
+      choose(null, null);
+    }
+  }
+
+  // ---------- Jawab ----------
+  async function choose(opt, btn) {
+    if (busy || !current) return;
+    busy = true;
+    stopTimer();
+    const q = current;
+    optionsList.querySelectorAll('.option-btn').forEach((b) => { b.disabled = true; });
+    if (btn) btn.classList.add('selected');
+
+    const r = await api('POST', `/api/runs/${runId}/answer`, { position: q.position, option_id: opt ? opt.id : null });
+    const receivedAt = performance.now();
+    if (r.status !== 200) {
+      say(`${r.data.error || 'Gagal mengirim jawaban.'} Muat ulang halaman untuk melanjutkan permainan.`, true);
+      return;
+    }
+    const d = r.data;
+    const timedOut = d.timed_out || !opt;   // tanpa pilihan = waktu habis, juga saat masih dalam toleransi server
+
+    optionsList.querySelectorAll('.option-btn').forEach((b) => {
+      const id = Number(b.dataset.id);
+      b.classList.remove('selected');
+      if (id === d.correct_option_id) {
+        b.classList.add('is-correct');
+        addTag(b, d.is_correct ? 'Benar' : 'Jawaban benar');
+      } else if (opt && id === opt.id) {
+        b.classList.add('is-wrong');
+        addTag(b, 'Jawabanmu');
+      }
+    });
+    if (d.is_correct) say('Benar.');
+    else say(`${timedOut ? 'Waktu habis' : 'Salah'}, -${d.damage_taken} HP. Jawaban benar: ${d.correct_option_text}.`, true);
+
+    review.push({
+      question_text: q.question_text,
+      selected_option_text: opt ? opt.option_text : '',
+      correct_option_text: d.correct_option_text,
+      is_correct: d.is_correct,
+      damage_taken: d.damage_taken
+    });
+
+    const anim = animate(d, timedOut);
+    await hold(d.is_correct ? HOLD_MS.ok : HOLD_MS.bad);
+    await anim;
+    if (d.finished) {
+      await sleep(400);
+      showResult({ score: d.score, max_score: 100, final_hp: d.final_hp, details: review });
+      return;
+    }
+    showQuestion(d.next_question, receivedAt, true);   // waktu soal baru dihitung sejak balasan server
+  }
+
+  function addTag(btn, text) {
+    const t = document.createElement('span');
+    t.className = 'option-tag';
+    t.textContent = text;
+    btn.appendChild(t);
+  }
+
+  async function animate(d, timedOut) {
+    if (d.is_correct) {
+      if (character) characterSprite.src = character.sprite_win;
+      characterSprite.className = 'character-sprite anim-victory-jump';
+      showFloat('Benar', 'correct');
+      await sleep(1100);
+    } else {
+      enemySprite.classList.remove('enemy-fire');
+      enemyProjectile.classList.remove('firing');
+      void enemyProjectile.offsetWidth;
+      enemySprite.classList.add('enemy-fire');
+      enemyProjectile.classList.add('firing');
+      await sleep(350);
+
+      if (character) characterSprite.src = character.sprite_hit;
+      let cls = 'character-sprite anim-shake-hit';
+      if (d.hit_animation && d.hit_animation !== 'none') cls += ` anim-${d.hit_animation}`;
+      characterSprite.className = cls;
+      showFloat(`${timedOut ? 'Waktu habis' : 'Salah'}, -${d.damage_taken} HP`, 'damage');
+      updateHp(d.hp_after);
+      await sleep(1000);
+      if (d.hp_after <= 0) {
+        characterSprite.className = 'character-sprite anim-ko-fall';
+        return;
+      }
+    }
+    characterSprite.className = 'character-sprite';
+    if (character) characterSprite.src = character.sprite_idle;
+  }
+
+  function updateHp(hp) {
+    hp = Math.max(0, hp);
+    hpTextDisplay.textContent = `${hp} / 100`;
+    hpBarFill.style.width = `${hp}%`;
+    hpBarFill.classList.toggle('hp-low', hp <= 25);
+    hpBarFill.classList.toggle('hp-mid', hp > 25 && hp <= 50);
+  }
+
+  function showFloat(text, type) {
+    floatingIndicator.className = 'floating-indicator';
+    void floatingIndicator.offsetWidth;
+    floatingIndicator.textContent = text;
+    floatingIndicator.className = `floating-indicator ${type === 'damage' ? 'damage-text' : 'correct-text'}`;
+  }
+
+  // ---------- Hasil ----------
+  function showResult(r) {
+    resultModal.style.display = 'flex';
+    statFinalScore.textContent = `${r.score} / ${r.max_score}`;
+    statFinalHp.textContent = `${r.final_hp} HP`;
+    const dead = r.final_hp <= 0;
+    const hurt = !dead && r.final_hp <= HURT_HP_THRESHOLD;
+
+    if (dead) {
+      resultBanner.textContent = 'Kalah, HP habis';
+      resultBanner.className = 'result-banner defeat';
+      resultSubtitle.textContent = 'HP karaktermu habis karena terlalu banyak jawaban salah.';
+      statGameStatus.textContent = 'Kalah';
+      resultPose.src = 'assets/sprites/owl-sad.png';
+    } else if (hurt) {
+      resultBanner.textContent = 'Menang, tapi luka parah';
+      resultBanner.className = 'result-banner victory';
+      resultSubtitle.textContent = `Kamu selesai dengan sisa ${r.final_hp} HP. Lebih teliti lagi di ronde berikutnya.`;
+      statGameStatus.textContent = 'Menang, terluka';
+      resultPose.src = 'assets/sprites/owl-think.png';
+    } else {
+      resultBanner.textContent = 'Menang, misi selesai';
+      resultBanner.className = 'result-banner victory';
+      resultSubtitle.textContent = 'Kamu bertahan sampai soal terakhir.';
+      statGameStatus.textContent = 'Menang';
+      resultPose.src = 'assets/sprites/owl-happy.png';
+    }
+
+    const details = r.details || [];
+    const wrong = details.filter((d) => !d.is_correct);
+    const right = details.filter((d) => d.is_correct);
+    wrongList.replaceChildren();
+    correctList.replaceChildren();
+
+    if (!wrong.length) {
+      wrongList.innerHTML = '<p class="review-empty">Tidak ada jawaban salah.</p>';
+    }
+    wrong.forEach((w, i) => {
+      const el = document.createElement('div');
+      el.className = 'review-item';
+      el.innerHTML = `<div class="review-q-title">${i + 1}. ${escapeHtml(w.question_text)}</div>
+        <div class="review-answer-row">
+          <div>Jawabanmu: <span class="ans-badge wrong">${escapeHtml(w.selected_option_text || 'Tidak dijawab')}</span></div>
+          <div>Jawaban benar: <span class="ans-badge correct">${escapeHtml(w.correct_option_text || '-')}</span></div>
+          <div class="review-damage">Damage: -${escapeHtml(w.damage_taken)} HP</div>
+        </div>`;
+      wrongList.appendChild(el);
+    });
+
+    if (!right.length) {
+      correctList.innerHTML = '<p class="review-empty">Belum ada jawaban benar. Coba lagi.</p>';
+    }
+    right.forEach((c, i) => {
+      const el = document.createElement('div');
+      el.className = 'review-item';
+      el.innerHTML = `<div class="review-q-title">${i + 1}. ${escapeHtml(c.question_text)}</div>
+        <div class="review-answer-row"><div>Jawaban benar: <span class="ans-badge correct">${escapeHtml(c.correct_option_text)}</span></div></div>`;
+      correctList.appendChild(el);
+    });
+    $('btnPlayAgain').focus();
+  }
+
+  $('btnPlayAgain').addEventListener('click', () => {
+    location.href = `game.html?quizId=${quizId}&charId=${characterId}&count=${count}&name=${encodeURIComponent(playerName)}`;
+  });
+  $('btnGameLeaderboard').addEventListener('click', () => { location.href = `leaderboard.html?quiz=${quizId}`; });
+});

@@ -1,0 +1,107 @@
+#include "AuthSchema.h"
+#include "../db.h"
+#include <iostream>
+
+bool AuthSchema::ensure() {
+    auto& db = QuizGame::Database::getInstance();
+    if (db.isUsingFallback()) return false;   // login butuh MySQL sungguhan
+
+    const char* statements[] = {
+        "CREATE TABLE IF NOT EXISTS users ("
+        "  id INT AUTO_INCREMENT PRIMARY KEY,"
+        "  username VARCHAR(20) NOT NULL,"
+        "  password_hash VARCHAR(255) NOT NULL,"
+        "  role ENUM('admin','player') NOT NULL DEFAULT 'player',"
+        "  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+        "  UNIQUE KEY uq_users_username (username)"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS auth_sessions ("
+        "  id INT AUTO_INCREMENT PRIMARY KEY,"
+        "  token_hash CHAR(64) NOT NULL,"
+        "  user_id INT NULL,"
+        "  guest_name VARCHAR(80) NULL,"
+        "  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+        "  expires_at DATETIME NOT NULL,"
+        "  UNIQUE KEY uq_auth_token (token_hash),"
+        "  KEY idx_auth_expires (expires_at)"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS role_audit ("
+        "  id INT AUTO_INCREMENT PRIMARY KEY,"
+        "  actor_id INT NOT NULL,"
+        "  target_id INT NOT NULL,"
+        "  old_role VARCHAR(10) NOT NULL,"
+        "  new_role VARCHAR(10) NOT NULL,"
+        "  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        // Permainan klasik yang sedang berjalan (keadaan disimpan di server)
+        "CREATE TABLE IF NOT EXISTS game_runs ("
+        "  id INT AUTO_INCREMENT PRIMARY KEY,"
+        "  owner_hash CHAR(64) NOT NULL,"
+        "  user_id INT NULL,"
+        "  player_name VARCHAR(100) NOT NULL,"
+        "  quiz_id INT NOT NULL,"
+        "  character_id INT NOT NULL,"
+        "  total INT NOT NULL,"
+        "  hp INT NOT NULL,"
+        "  damage_per_wrong INT NOT NULL,"
+        "  correct_count INT NOT NULL DEFAULT 0,"
+        "  pos INT NOT NULL DEFAULT 0,"
+        "  status ENUM('active','won','lost') NOT NULL DEFAULT 'active',"
+        "  started_ms BIGINT NOT NULL DEFAULT 0,"
+        "  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+        "  KEY idx_runs_owner (owner_hash),"
+        "  CONSTRAINT fk_runs_quiz FOREIGN KEY (quiz_id) REFERENCES quizzes (id) ON DELETE CASCADE"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS run_questions ("
+        "  run_id INT NOT NULL,"
+        "  pos INT NOT NULL,"
+        "  question_id INT NOT NULL,"
+        "  answered TINYINT(1) NOT NULL DEFAULT 0,"
+        "  option_id INT NULL,"
+        "  is_correct TINYINT(1) NULL,"
+        "  PRIMARY KEY (run_id, pos),"
+        "  CONSTRAINT fk_rq_run FOREIGN KEY (run_id) REFERENCES game_runs (id) ON DELETE CASCADE"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+    };
+    
+    for (const char* sql : statements) {
+        if (!db.executeRaw(sql)) {
+            std::cerr << "[Auth] Gagal membuat tabel login. Pastikan user MySQL punya izin CREATE." << std::endl;
+            return false;
+        }
+    }
+
+    // Kolom user_id di game_sessions (NULL = skor tamu). Dicek dulu agar kompatibel
+    // dengan MySQL dan MariaDB (MySQL tidak mengenal "ADD COLUMN IF NOT EXISTS").
+    auto check = db.prepare(
+        "SELECT COUNT(*) AS c FROM information_schema.columns "
+        "WHERE table_schema = DATABASE() AND table_name = 'game_sessions' AND column_name = 'user_id'");
+    auto rows = check->executeQuery();
+    bool hasColumn = !rows.empty() && rows[0].count("c") && rows[0].at("c") != "0";
+    if (!hasColumn) {
+        if (!db.executeRaw("ALTER TABLE game_sessions ADD COLUMN user_id INT NULL, ADD INDEX idx_gs_user (user_id)")) {
+            std::cerr << "[Auth] Gagal menambah kolom game_sessions.user_id" << std::endl;
+            return false;
+        }
+        std::cout << "[Auth] Kolom game_sessions.user_id ditambahkan." << std::endl;
+    }
+    
+    // Kolom questions.difficulty (easy | normal | hard). Soal lama otomatis "normal".
+    auto chk2 = db.prepare(
+        "SELECT COUNT(*) AS c FROM information_schema.columns "
+        "WHERE table_schema = DATABASE() AND table_name = 'questions' AND column_name = 'difficulty'");
+    auto rows2 = chk2->executeQuery();
+    bool hasDiff = !rows2.empty() && rows2[0].count("c") && rows2[0].at("c") != "0";
+    if (!hasDiff) {
+        if (!db.executeRaw("ALTER TABLE questions ADD COLUMN difficulty ENUM('easy','normal','hard') NOT NULL DEFAULT 'normal'")) {
+            std::cerr << "[Schema] Gagal menambah kolom questions.difficulty" << std::endl;
+            return false;
+        }
+        std::cout << "[Schema] Kolom questions.difficulty ditambahkan." << std::endl;
+    }
+    return true;
+}

@@ -1,0 +1,196 @@
+/* HALAMAN GAME. Memakai token dan tombol dari minerva.css. */
+.gm-main { max-width: 860px; margin: 0 auto; padding: 32px 20px 96px; }
+[hidden] { display: none !important; }
+.game-msg { margin-bottom: 14px; padding: 10px 14px; font-size: 16px; background: var(--mv-bg); border: 3px solid var(--mv-gold); }
+.game-msg.is-error { border-color: var(--mv-red); }
+.error-text { color: var(--mv-red); }
+
+/* HUD: pemain di kiri, HP di kanan */
+.game-hud { display: grid; grid-template-columns: 1fr minmax(260px, 340px); gap: 28px; align-items: center; margin-bottom: 20px; }
+.hud-player-info { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.hud-avatar {
+  --c: var(--mv-edge);
+  width: 64px; height: 64px; flex: none; display: grid; place-items: center; margin: 3px; background: var(--mv-panel);
+  box-shadow: 0 -3px 0 0 var(--c), 0 3px 0 0 var(--c), -3px 0 0 0 var(--c), 3px 0 0 0 var(--c);
+}
+.hud-avatar img { width: 52px; height: 52px; object-fit: contain; }
+.hud-meta-name { font: 700 22px var(--mv-head); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-meta-quiz { font-size: 15px; color: var(--mv-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.hud-hp-box { width: 100%; }
+.hp-label-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font: 700 18px var(--mv-head); }
+.hp-text { font-size: 18px; }
+.hp-bar-frame { height: 28px; padding: 3px; background: var(--mv-bg); border: 3px solid var(--mv-edge); }
+.hp-bar-fill {
+  height: 100%; background-color: var(--mv-gold); transition: width .5s steps(10);
+  background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(14, 26, 28, .55) 9px 12px);
+}
+.hp-bar-fill.hp-mid { background-color: var(--mv-gold-dk); }
+.hp-bar-fill.hp-low { background-color: var(--mv-red); }
+
+/* arena: karakter di kiri, musuh di kanan, berdiri di tanah pixel */
+.battle-arena {
+  position: relative; display: flex; align-items: flex-end; justify-content: space-between;
+  height: 230px; padding: 0 32px 24px; margin: 3px 3px 24px; overflow: hidden; background: var(--mv-panel);
+  box-shadow: 0 -3px 0 0 var(--mv-edge), 0 3px 0 0 var(--mv-edge), -3px 0 0 0 var(--mv-edge), 3px 0 0 0 var(--mv-edge);
+}
+.battle-arena::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 24px;
+  background: var(--mv-line); border-top: 4px solid var(--mv-edge);
+}
+.character-stage { position: relative; z-index: 2; width: 160px; height: 160px; display: flex; align-items: flex-end; justify-content: center; }
+.character-sprite { width: 150px; height: 150px; object-fit: contain; }
+.enemy-sprite { position: relative; z-index: 2; height: 129px; width: auto; image-rendering: pixelated; }
+.enemy-sprite.enemy-fire { animation: enemy-fire .25s steps(1, end); }
+@keyframes enemy-fire { 0% { transform: translateX(0); } 40% { transform: translateX(-10px); } 100% { transform: translateX(0); } }
+
+/* batu dari ketapel musuh */
+.projectile {
+  position: absolute; z-index: 3; right: 150px; bottom: 112px; width: 12px; height: 12px;
+  background: var(--mv-ink); box-shadow: 0 0 0 3px var(--mv-bg); opacity: 0; pointer-events: none;
+}
+.projectile.firing { animation: fly-stone .5s steps(8, end) forwards; }
+@keyframes fly-stone {
+  0% { right: 150px; opacity: 1; }
+  100% { right: calc(100% - 210px); opacity: 1; }
+}
+
+/* teks melayang: kata + angka, tidak mengandalkan warna saja */
+.floating-indicator {
+  position: absolute; z-index: 5; top: 16px; left: 50%; margin-left: -80px; width: 160px; text-align: center;
+  font: 700 26px var(--mv-head); text-shadow: 0 3px 0 var(--mv-bg); opacity: 0; pointer-events: none;
+}
+.damage-text { color: var(--mv-red); animation: float-up .9s steps(6, end) forwards; }
+.correct-text { color: var(--mv-gold); animation: float-up .9s steps(6, end) forwards; }
+@keyframes float-up {
+  0% { opacity: 0; transform: translateY(16px); }
+  25% { opacity: 1; transform: translateY(0); }
+  80% { opacity: 1; transform: translateY(-24px); }
+  100% { opacity: 0; transform: translateY(-36px); }
+}
+
+/* animasi karakter (dipicu respons jawaban, bukan berulang) */
+.anim-shake-hit { animation: char-hit-shake .5s steps(1, end); }
+@keyframes char-hit-shake {
+  0% { transform: none; filter: none; }
+  20% { transform: translateX(-12px); filter: brightness(2.2); }
+  40% { transform: translate(10px, -4px); }
+  60% { transform: translate(-8px, 4px); filter: brightness(1.6); }
+  80% { transform: translateX(4px); }
+  100% { transform: none; filter: none; }
+}
+.anim-knight-shield-block { animation: knight-block .6s steps(1, end); }
+@keyframes knight-block { 0% { transform: none; } 25% { transform: translateX(-10px) scale(1.12); } 50% { transform: translateX(4px) scale(.96); } 100% { transform: none; } }
+.anim-archer-dodge-recoil { animation: archer-recoil .6s steps(1, end); }
+@keyframes archer-recoil { 0% { transform: none; } 25% { transform: translate(15px, -8px) rotate(8deg); } 60% { transform: translate(-6px, 4px) rotate(-4deg); } 100% { transform: none; } }
+.anim-mage-barrier-shatter { animation: mage-shatter .6s steps(1, end); }
+@keyframes mage-shatter { 0% { transform: none; } 20% { transform: scale(1.18); } 40% { transform: translateY(6px) scale(.92); filter: brightness(2); } 100% { transform: none; } }
+.anim-victory-jump { animation: char-victory .8s steps(4, end) 2; }
+@keyframes char-victory { 0% { transform: translateY(0); } 50% { transform: translateY(-20px); } 100% { transform: translateY(0); } }
+.anim-hurt-victory { animation: char-hurt .8s steps(4, end) 2; }
+@keyframes char-hurt { 0%, 100% { transform: rotate(-5deg); } 50% { transform: translateY(5px) rotate(5deg); } }
+.anim-ko-fall { animation: char-ko .9s steps(6, end) forwards; }
+@keyframes char-ko { 0% { transform: none; } 40% { transform: rotate(-25deg) translateY(-10px); } 100% { transform: rotate(-90deg) translateY(35px) scale(.85); filter: grayscale(1) brightness(.6); } }
+
+/* kotak soal */
+.question-box {
+  margin: 3px; padding: 24px; background: var(--mv-panel);
+  box-shadow: 0 -3px 0 0 var(--mv-edge), 0 3px 0 0 var(--mv-edge), -3px 0 0 0 var(--mv-edge), 3px 0 0 0 var(--mv-edge);
+}
+.question-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.question-number { font: 700 20px var(--mv-head); color: var(--mv-gold); }
+.progress-pill { font-size: 15px; color: var(--mv-mute); }
+.question-text { margin-bottom: 20px; font: 800 22px/1.45 var(--mv-body); }
+
+.options-list { display: grid; gap: 14px; margin-bottom: 24px; }
+.option-btn {
+  --c: var(--mv-edge);
+  display: flex; align-items: center; gap: 14px; width: calc(100% - 6px); min-height: 56px; margin: 3px; padding: 10px 16px;
+  text-align: left; font: 600 18px/1.4 var(--mv-body); color: var(--mv-ink); background: var(--mv-bg); border: 0; border-radius: 0; cursor: pointer;
+  box-shadow: 0 -3px 0 0 var(--c), 0 3px 0 0 var(--c), -3px 0 0 0 var(--c), 3px 0 0 0 var(--c);
+}
+.option-btn:hover { --c: var(--mv-ink); }
+.option-btn.selected { --c: var(--mv-gold); background: var(--mv-panel-2); }
+.option-key {
+  width: 32px; height: 32px; flex: none; display: grid; place-items: center;
+  font: 700 18px var(--mv-head); color: var(--mv-ink); background: var(--mv-panel-2); border: 2px solid var(--mv-edge);
+}
+.option-btn.selected .option-key { color: var(--mv-on-gold); background: var(--mv-gold); border-color: var(--mv-gold); }
+
+.quiz-nav-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.quiz-nav-row .btn-detail { min-width: 130px; }
+.btn-detail:disabled { opacity: .5; cursor: not-allowed; }
+
+/* hasil akhir */
+.modal-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 12, 13, .85); }
+.modal-content {
+  width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; padding: 28px;
+  background: var(--mv-panel); border: 4px solid var(--mv-gold); box-shadow: 8px 8px 0 #070e0f;
+}
+.modal-header { text-align: center; margin-bottom: 20px; }
+.result-character-pose { display: block; height: 120px; width: auto; margin: 4px auto 14px; }
+.result-banner { font: 700 clamp(26px, 5vw, 36px) var(--mv-head); margin-bottom: 8px; }
+.result-banner.victory { color: var(--mv-gold); }
+.result-banner.defeat { color: var(--mv-red); }
+.result-subtitle { color: var(--mv-mute); font-size: 17px; }
+
+.result-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 26px; }
+.stat-box { padding: 12px; text-align: center; background: var(--mv-bg); border: 3px solid var(--mv-edge); }
+.stat-label { font-size: 15px; color: var(--mv-mute); }
+.stat-val { font: 700 22px var(--mv-head); }
+
+.review-section { margin-bottom: 24px; }
+.review-heading { margin-bottom: 12px; font: 700 20px var(--mv-head); }
+.review-empty { padding: 4px 0; font-size: 16px; color: var(--mv-mute); }
+.review-item { margin-bottom: 12px; padding: 14px; background: var(--mv-bg); border: 3px solid var(--mv-line); }
+.review-q-title { margin-bottom: 8px; font-weight: 800; }
+.review-answer-row { display: grid; gap: 6px; font-size: 16px; }
+.review-damage { font-size: 15px; color: var(--mv-red); }
+.ans-badge { display: inline-block; padding: 1px 10px; font-weight: 700; border: 2px solid var(--mv-edge); }
+.ans-badge.wrong { color: var(--mv-red); border-color: var(--mv-red); }
+.ans-badge.correct { color: var(--mv-gold); border-color: var(--mv-gold); }
+.result-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.result-actions > * { flex: 1; min-width: 150px; }
+
+@media (max-width: 700px) {
+  .game-hud { grid-template-columns: 1fr; gap: 16px; }
+  .result-stats-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .gm-main { padding-top: 20px; }
+  .battle-arena { height: 190px; padding: 0 12px 22px; }
+  .character-stage { width: 110px; height: 110px; }
+  .character-sprite { width: 104px; height: 104px; }
+  .enemy-sprite { height: 86px; }
+  .projectile { right: 100px; bottom: 90px; }
+  @keyframes fly-stone { 0% { right: 100px; opacity: 1; } 100% { right: calc(100% - 140px); opacity: 1; } }
+  .question-box { padding: 16px; }
+  .question-text { font-size: 19px; }
+  .modal-content { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-bar-fill { transition: none; }
+  .projectile.firing, .enemy-sprite.enemy-fire, .damage-text, .correct-text, [class*="anim-"] { animation-duration: .01s; animation-iteration-count: 1; }
+}
+
+
+/* umpan balik jawaban dan timer */
+.timer-text { font: 700 18px var(--mv-head); color: var(--mv-ink); }
+.timer-text.is-low { color: var(--mv-red); }
+.option-btn:disabled { cursor: default; }
+.option-btn:disabled:hover { --c: var(--mv-edge); }
+.option-label { flex: 1; min-width: 0; }
+.option-btn.is-correct, .option-btn.is-correct:hover { --c: var(--mv-gold); background: var(--mv-panel-2); }
+.option-btn.is-wrong, .option-btn.is-wrong:hover { --c: var(--mv-red); background: var(--mv-panel-2); }
+.option-btn.selected:disabled:hover { --c: var(--mv-gold); }
+.option-tag { flex: none; padding: 2px 10px; font: 700 15px var(--mv-head); color: var(--mv-on-gold); background: var(--mv-gold); }
+.option-btn.is-wrong .option-tag { background: var(--mv-red); }
+
+
+/* batang timer */
+.timer-bar { height: 18px; margin-bottom: 18px; padding: 3px; background: var(--mv-bg); border: 3px solid var(--mv-edge); }
+.timer-bar-fill {
+  height: 100%; width: 100%; background-color: var(--mv-gold);
+  background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(14, 26, 28, .55) 9px 12px);
+}
+.timer-bar-fill.is-low { background-color: var(--mv-red); }

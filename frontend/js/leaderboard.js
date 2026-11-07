@@ -1,10 +1,26 @@
 // =======================================================
 // QUIZ GAME - LEADERBOARD.JS (HALAMAN PAPAN PERINGKAT)
+// Dua papan: klasik (per tema kuis) dan survival (satu papan untuk semua).
 // =======================================================
 
 document.addEventListener('DOMContentLoaded', () => {
   const quizSelect = document.getElementById('quizSelect');
   const body = document.getElementById('lbBody');
+  const head = document.getElementById('lbHead');
+  const table = head.closest('table');
+  const lead = document.getElementById('lbLead');
+  const quizField = document.getElementById('lbQuizField');
+  const modeButtons = document.querySelectorAll('[data-mode]');
+
+  const COLUMNS = {
+    classic: ['Peringkat', 'Pemain', 'Karakter', 'Skor', 'Sisa HP', 'Waktu'],
+    survival: ['Peringkat', 'Pemain', 'Skor', 'Ronde selesai']
+  };
+  const LEAD = {
+    classic: 'Sepuluh skor tertinggi untuk setiap tema kuis.',
+    survival: 'Sepuluh skor survival tertinggi. Soalnya dari semua tema, dan hanya poin yang sudah aman yang dihitung.'
+  };
+  let mode = new URLSearchParams(location.search).get('mode') === 'survival' ? 'survival' : 'classic';
 
   function escapeHtml(str) {
     if (str == null) return '';
@@ -17,7 +33,20 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function message(text, isError) {
-    body.innerHTML = `<tr><td colspan="6" class="lb-msg${isError ? ' is-error' : ''}">${escapeHtml(text)}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="${COLUMNS[mode].length}" class="lb-msg${isError ? ' is-error' : ''}">${escapeHtml(text)}</td></tr>`;
+  }
+
+  function setMode(next) {
+    mode = next;
+    head.innerHTML = COLUMNS[mode].map((c) => `<th scope="col">${c}</th>`).join('');
+    lead.textContent = LEAD[mode];
+    quizField.hidden = mode === 'survival';
+    table.classList.toggle('lb-table--survival', mode === 'survival');
+    modeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    const url = new URL(location.href);
+    if (mode === 'survival') url.searchParams.set('mode', 'survival'); else url.searchParams.delete('mode');
+    history.replaceState(null, '', url);
+    if (mode === 'survival') loadSurvival(); else loadBoard();
   }
 
   async function loadQuizzes() {
@@ -29,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
       quizSelect.innerHTML = '';
       if (quizzes.length === 0) {
         quizSelect.innerHTML = '<option value="">Belum ada kuis</option>';
-        message('Belum ada kuis.');
+        if (mode === 'classic') message('Belum ada kuis.');
         return;
       }
       quizzes.forEach(q => {
@@ -43,11 +72,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const wanted = new URLSearchParams(location.search).get('quiz');
       if (wanted && quizzes.some(q => String(q.id) === wanted)) quizSelect.value = wanted;
 
-      loadBoard();
+      if (mode === 'classic') loadBoard();
     } catch (err) {
       console.error(err);
       quizSelect.innerHTML = '<option value="">Error memuat kuis</option>';
-      message(err.message, true);
+      if (mode === 'classic') message(err.message, true);
     }
   }
 
@@ -60,6 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch(`/api/leaderboard/${encodeURIComponent(quizId)}`);
       if (!res.ok) throw new Error('Gagal memuat papan peringkat');
       const rows = await res.json();
+      if (mode !== 'classic') return;   // pengguna sudah pindah ke papan survival
 
       if (rows.length === 0) {
         message('Belum ada riwayat permainan untuk kuis ini. Jadilah yang pertama.');
@@ -84,6 +114,43 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  async function loadSurvival() {
+    message('Memuat data...');
+    try {
+      const res = await fetch('/api/survival/leaderboard');
+      if (!res.ok) throw new Error('Gagal memuat papan survival');
+      const rows = await res.json();
+      if (mode !== 'survival') return;   // pengguna sudah pindah ke papan klasik
+
+      if (rows.length === 0) {
+        message('Belum ada skor survival. Jadilah yang pertama.');
+        return;
+      }
+
+      body.innerHTML = '';
+      rows.forEach((s, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="lb-rank${idx < 3 ? ' top' : ''}">${idx + 1}</td>
+          <td class="lb-name">${escapeHtml(s.player_name)}</td>
+          <td class="lb-score">${escapeHtml(s.score)}</td>
+          <td>${escapeHtml(s.rounds_cleared)}</td>
+        `;
+        body.appendChild(tr);
+      });
+    } catch (err) {
+      message(err.message, true);
+    }
+  }
+
   quizSelect.addEventListener('change', loadBoard);
+  modeButtons.forEach((b) => b.addEventListener('click', () => { if (b.dataset.mode !== mode) setMode(b.dataset.mode); }));
+
+  head.innerHTML = COLUMNS[mode].map((c) => `<th scope="col">${c}</th>`).join('');
+  lead.textContent = LEAD[mode];
+  quizField.hidden = mode === 'survival';
+  table.classList.toggle('lb-table--survival', mode === 'survival');
+  modeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  if (mode === 'survival') loadSurvival();
   loadQuizzes();
 });

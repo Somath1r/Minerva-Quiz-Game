@@ -161,6 +161,7 @@
 .ans-badge { display: inline-block; padding: 1px 10px; font-weight: 700; border: 2px solid var(--mv-edge); }
 .ans-badge.wrong { color: var(--mv-red); border-color: var(--mv-red); }
 .ans-badge.correct { color: var(--mv-gold); border-color: var(--mv-gold); }
+.cp-rule { margin: 0 0 22px; }
 .result-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .result-actions > * { flex: 1; min-width: 150px; }
 

@@ -192,6 +192,14 @@
       .then(function (res) { return res.ok ? res.json() : null; })
       .catch(function () { return null; })
       .then(function (user) {
+        // saldo koin dari dompet (tamu tidak punya dompet)
+        if (!user || user.role === 'guest') return user;
+        return fetch('/api/wallet', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .catch(function () { return null; })
+          .then(function (w) { if (w && typeof w.coins === 'number') user.coins = w.coins; return user; });
+      })
+      .then(function (user) {
         renderLinks(host, user);
         renderActions(host, user);
         window.PXNAV.user = user;

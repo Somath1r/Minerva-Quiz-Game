@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const quizDescBox = document.getElementById('quizDescriptionBox');
   const playerNameInput = document.getElementById('playerNameInput');
   const btnStartGame = document.getElementById('btnStartGame');
+  const btnStartSurvival = document.getElementById('btnStartSurvival');
 
   const FALLBACK_AVATAR = 'data:image/svg+xml,' + encodeURIComponent(
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='80'>🛡️</text></svg>"
@@ -31,6 +32,8 @@ document.addEventListener('DOMContentLoaded', () => {
     playerNameInput.readOnly = true;
     playerNameInput.title = 'Nama diambil dari akunmu';
     const hint = document.getElementById('nameHint');
+    btnStartSurvival.disabled = !!u.is_guest;
+    if (u.is_guest) document.getElementById('survivalHint').textContent = 'Mode Survival hanya untuk pemain yang sudah masuk. Masuk atau daftar dulu untuk memainkannya.';
     if (hint) {
       hint.textContent = u.is_guest
         ? 'Kamu bermain sebagai tamu. Skor tidak masuk leaderboard.'
@@ -186,6 +189,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const count = document.querySelector('input[name="qCount"]:checked')?.value || '10';
     window.location.href = `game.html?quizId=${quizId}&charId=${selectedCharacterId}&count=${count}&name=${encodeURIComponent(playerName)}`;
+  });
+
+  btnStartSurvival.addEventListener('click', () => {
+    const playerName = playerNameInput.value.trim();
+    if (!selectedCharacterId) {
+      alert('Silakan pilih salah satu karakter!');
+      return;
+    }
+    window.location.href = `game.html?mode=survival&charId=${selectedCharacterId}&name=${encodeURIComponent(playerName || 'Petualang')}`;
   });
 
   function escapeHtml(str) {

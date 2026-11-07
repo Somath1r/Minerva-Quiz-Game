@@ -2,6 +2,9 @@
 .lb-main { max-width: 900px; }
 .lb-main h1 { font-size: clamp(34px, 5vw, 48px); margin-bottom: 8px; }
 .lb-lead { margin-bottom: 28px; font-size: 18px; color: var(--mv-mute); }
+.lb-modes { display: flex; gap: 12px; margin-bottom: 20px; }
+.lb-modes .btn-detail { min-width: 120px; }
+.lb-modes .btn-detail[aria-pressed="true"] { --c: var(--mv-gold); --ink: var(--mv-gold); text-decoration: underline; }
 .lb-card { padding: 24px; }
 .lb-scroll { margin-top: 24px; overflow-x: auto; }
 .lb-scroll:focus-visible { outline-offset: 2px; }
@@ -13,6 +16,8 @@
 }
 .lb-table td { padding: 14px; border-bottom: 2px solid var(--mv-line); }
 .lb-table tbody tr:last-child td { border-bottom: 0; }
+.lb-table--survival { min-width: 0; }
+.lb-table--survival .lb-rank { width: 72px; }
 .lb-rank { width: 96px; font: 700 20px var(--mv-head); color: var(--mv-mute); }
 .lb-rank.top { color: var(--mv-gold); }
 .lb-name { font-weight: 800; word-break: break-word; }
@@ -24,4 +29,9 @@
 
 @media (max-width: 520px) {
   .lb-card { padding: 16px; }
+  .lb-table--survival { font-size: 15px; }
+  .lb-table--survival th { padding: 8px 5px; font-size: 14px; }
+  .lb-table--survival td { padding: 10px 5px; }
+  .lb-table--survival .lb-rank { width: auto; font-size: 18px; }
+  .lb-table--survival .lb-score { font-size: 17px; }
 }

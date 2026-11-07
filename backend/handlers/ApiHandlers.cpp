@@ -1,6 +1,7 @@
 #include "ApiHandlers.h"
 #include <iostream>
 #include "../engine/RunEngine.h"
+#include "../engine/SurvivalEngine.h"
 
 namespace QuizGame
 {
@@ -572,6 +573,113 @@ namespace QuizGame
         }
     });
 
+
+    // -----------------------------------------------------------------
+    // 5c. ENDPOINT MODE SURVIVAL (SurvivalEngine). Hanya pemain yang sudah masuk (canPlaySurvival).
+    // -----------------------------------------------------------------
+    auto survivalOwner = [runOwner](const httplib::Request& req, httplib::Response& res, std::unique_ptr<User>& user) {
+        std::string owner = runOwner(req, res, user);
+        if (user && !user->canPlaySurvival()) {
+            AuthGuard::sendError(res, 403, "Mode Survival hanya untuk pemain yang sudah masuk.");
+            user.reset();
+        }
+        return owner;
+    };
+
+    // POST /api/survival -> mulai. Body: {"character_id"}
+    svr.Post("/api/survival", [survivalOwner](const httplib::Request& req, httplib::Response& res) {
+        std::unique_ptr<User> user;
+        std::string owner = survivalOwner(req, res, user);
+        if (!user) return;
+        try {
+            nlohmann::json body = nlohmann::json::parse(req.body);
+            std::mt19937 rng{std::random_device{}()};
+            SurvivalEngine engine;
+            auto r = engine.start(owner, user->canSubmitToLeaderboard() ? user->getId() : 0, user->getName(),
+                                  body.value("character_id", 0), rng);
+            AuthGuard::sendJson(res, r.status, r.body);
+        } catch (const std::exception&) {
+            AuthGuard::sendError(res, 400, "Format request tidak valid.");
+        }
+    });
+
+    // GET /api/survival/leaderboard -> Top 10 skor survival (harus didaftarkan sebelum rute :id)
+    svr.Get("/api/survival/leaderboard", [](const httplib::Request&, httplib::Response& res) {
+        SurvivalRepository repo;
+        nlohmann::json arr = nlohmann::json::array();
+        for (const auto& s : repo.topScores(10))
+            arr.push_back({{"player_name", s.playerName}, {"score", s.score}, {"rounds_cleared", s.roundsCleared}});
+        AuthGuard::sendJson(res, 200, arr);
+    });
+
+    // GET /api/survival/:id -> keadaan permainan (soal aktif, checkpoint, atau ringkasan)
+    svr.Get(R"(/api/survival/(\d+))", [survivalOwner](const httplib::Request& req, httplib::Response& res) {
+        std::unique_ptr<User> user;
+        std::string owner = survivalOwner(req, res, user);
+        if (!user) return;
+        try {
+            SurvivalEngine engine;
+            auto r = engine.state(owner, std::stoi(req.matches[1]));
+            AuthGuard::sendJson(res, r.status, r.body);
+        } catch (const std::exception&) {
+            AuthGuard::sendError(res, 404, "Permainan tidak ditemukan.");
+        }
+    });
+
+    // POST /api/survival/:id/answer -> Body: {"position", "option_id"} (option_id kosong = waktu habis)
+    svr.Post(R"(/api/survival/(\d+)/answer)", [survivalOwner](const httplib::Request& req, httplib::Response& res) {
+        std::unique_ptr<User> user;
+        std::string owner = survivalOwner(req, res, user);
+        if (!user) return;
+        try {
+            nlohmann::json body = nlohmann::json::parse(req.body);
+            int optionId = (body.contains("option_id") && body["option_id"].is_number_integer())
+                               ? body["option_id"].get<int>() : 0;
+            SurvivalEngine engine;
+            auto r = engine.answer(owner, std::stoi(req.matches[1]), body.value("position", 0), optionId);
+            AuthGuard::sendJson(res, r.status, r.body);
+        } catch (const std::exception&) {
+            AuthGuard::sendError(res, 400, "Format request tidak valid.");
+        }
+    });
+
+    // POST /api/survival/:id/next -> lanjut ke ronde berikutnya (hanya dari checkpoint)
+    svr.Post(R"(/api/survival/(\d+)/next)", [survivalOwner](const httplib::Request& req, httplib::Response& res) {
+        std::unique_ptr<User> user;
+        std::string owner = survivalOwner(req, res, user);
+        if (!user) return;
+        try {
+            std::mt19937 rng{std::random_device{}()};
+            SurvivalEngine engine;
+            auto r = engine.next(owner, std::stoi(req.matches[1]), rng);
+            AuthGuard::sendJson(res, r.status, r.body);
+        } catch (const std::exception&) {
+            AuthGuard::sendError(res, 404, "Permainan tidak ditemukan.");
+        }
+    });
+
+    // POST /api/survival/:id/stop -> berhenti di checkpoint dan simpan skor
+    svr.Post(R"(/api/survival/(\d+)/stop)", [survivalOwner](const httplib::Request& req, httplib::Response& res) {
+        std::unique_ptr<User> user;
+        std::string owner = survivalOwner(req, res, user);
+        if (!user) return;
+        try {
+            SurvivalEngine engine;
+            auto r = engine.stop(owner, std::stoi(req.matches[1]));
+            AuthGuard::sendJson(res, r.status, r.body);
+        } catch (const std::exception&) {
+            AuthGuard::sendError(res, 404, "Permainan tidak ditemukan.");
+        }
+    });
+
+    // GET /api/wallet -> jumlah koin pemain yang sedang masuk (tamu selalu 0)
+    svr.Get("/api/wallet", [&guard](const httplib::Request& req, httplib::Response& res) {
+        auto user = guard.requireLogin(req, res);
+        if (!user) return;
+        SurvivalRepository repo;
+        int coins = user->canSubmitToLeaderboard() ? repo.coins(user->getId()) : 0;
+        AuthGuard::sendJson(res, 200, nlohmann::json{{"coins", coins}});
+    });
 
         // -----------------------------------------------------------------
         // 6. ENDPOINT LEADERBOARD

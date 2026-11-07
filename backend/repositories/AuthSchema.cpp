@@ -65,6 +65,57 @@ bool AuthSchema::ensure() {
         "  is_correct TINYINT(1) NULL,"
         "  PRIMARY KEY (run_id, pos),"
         "  CONSTRAINT fk_rq_run FOREIGN KEY (run_id) REFERENCES game_runs (id) ON DELETE CASCADE"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        // Mode survival: permainan berjalan, soal tiap ronde, skor, dan dompet koin
+        "CREATE TABLE IF NOT EXISTS survival_runs ("
+        "  id INT AUTO_INCREMENT PRIMARY KEY,"
+        "  owner_hash CHAR(64) NOT NULL,"
+        "  user_id INT NULL,"
+        "  player_name VARCHAR(100) NOT NULL,"
+        "  character_id INT NOT NULL,"
+        "  max_hp INT NOT NULL,"
+        "  hp INT NOT NULL,"
+        "  round_no INT NOT NULL DEFAULT 1,"
+        "  pos INT NOT NULL DEFAULT 0,"
+        "  pouch INT NOT NULL DEFAULT 0,"
+        "  banked INT NOT NULL DEFAULT 0,"
+        "  rounds_cleared INT NOT NULL DEFAULT 0,"
+        "  correct_total INT NOT NULL DEFAULT 0,"
+        "  status ENUM('active','checkpoint','over') NOT NULL DEFAULT 'active',"
+        "  end_reason VARCHAR(10) NOT NULL DEFAULT '',"
+        "  started_ms BIGINT NOT NULL DEFAULT 0,"
+        "  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+        "  KEY idx_sruns_owner (owner_hash)"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS survival_questions ("
+        "  run_id INT NOT NULL,"
+        "  round_no INT NOT NULL,"
+        "  pos INT NOT NULL,"
+        "  question_id INT NOT NULL,"
+        "  answered TINYINT(1) NOT NULL DEFAULT 0,"
+        "  option_id INT NULL,"
+        "  is_correct TINYINT(1) NULL,"
+        "  PRIMARY KEY (run_id, round_no, pos),"
+        "  CONSTRAINT fk_sq_run FOREIGN KEY (run_id) REFERENCES survival_runs (id) ON DELETE CASCADE"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS survival_scores ("
+        "  id INT AUTO_INCREMENT PRIMARY KEY,"
+        "  user_id INT NOT NULL,"
+        "  player_name VARCHAR(100) NOT NULL,"
+        "  score INT NOT NULL,"
+        "  rounds_cleared INT NOT NULL,"
+        "  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,"
+        "  KEY idx_sscore_score (score),"
+        "  CONSTRAINT fk_sscore_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS wallets ("
+        "  user_id INT NOT NULL PRIMARY KEY,"
+        "  coins INT NOT NULL DEFAULT 0,"
+        "  CONSTRAINT fk_wallet_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE"
         ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
     };
     

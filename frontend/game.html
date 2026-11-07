@@ -107,6 +107,26 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="checkpointModal" role="dialog" aria-modal="true" aria-labelledby="cpTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="result-banner victory" id="cpTitle">Checkpoint</h2>
+        <p class="result-subtitle" id="cpSubtitle"></p>
+      </div>
+      <div class="result-stats-grid">
+        <div class="stat-box"><div class="stat-label">Poin aman</div><div class="stat-val" id="cpBanked">0</div></div>
+        <div class="stat-box"><div class="stat-label">HP</div><div class="stat-val" id="cpHp">0</div></div>
+        <div class="stat-box"><div class="stat-label">Ronde berikutnya</div><div class="stat-val" id="cpNext">2</div></div>
+      </div>
+      <p class="result-subtitle cp-rule" id="cpRule"></p>
+      <p class="game-msg is-error" id="cpMsg" role="alert" hidden></p>
+      <div class="result-actions">
+        <button type="button" class="mv-btn" id="btnCpContinue">Lanjut</button>
+        <button type="button" class="btn-detail" id="btnCpStop">Berhenti</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/navbar.js" defer></script>
   <script src="js/game.js"></script>
 </body>

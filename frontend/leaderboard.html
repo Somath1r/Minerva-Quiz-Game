@@ -22,18 +22,25 @@
 
   <main class="mv-main lb-main">
     <h1>Leaderboard</h1>
-    <p class="lb-lead">Sepuluh skor tertinggi untuk setiap tema kuis.</p>
+    <p class="lb-lead" id="lbLead">Sepuluh skor tertinggi untuk setiap tema kuis.</p>
+
+    <div class="lb-modes" role="group" aria-label="Mode permainan">
+      <button type="button" class="btn-detail" data-mode="classic" aria-pressed="true">Klasik</button>
+      <button type="button" class="btn-detail" data-mode="survival" aria-pressed="false">Survival</button>
+    </div>
 
     <div class="mv-card lb-card">
-      <label for="quizSelect" class="mv-label">Tema</label>
-      <select id="quizSelect" class="form-control">
-        <option value="">Memuat daftar kuis...</option>
-      </select>
+      <div id="lbQuizField">
+        <label for="quizSelect" class="mv-label">Tema</label>
+        <select id="quizSelect" class="form-control">
+          <option value="">Memuat daftar kuis...</option>
+        </select>
+      </div>
 
       <div class="lb-scroll" tabindex="0" role="region" aria-label="Tabel peringkat">
         <table class="lb-table">
           <thead>
-            <tr>
+            <tr id="lbHead">
               <th scope="col">Peringkat</th>
               <th scope="col">Pemain</th>
               <th scope="col">Karakter</th>

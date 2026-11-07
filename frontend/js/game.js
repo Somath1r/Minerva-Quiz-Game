@@ -6,6 +6,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const count = parseInt(params.get('count'), 10) || 10;
   const playerName = params.get('name') || 'Petualang';
   let runId = parseInt(params.get('run'), 10) || 0;   // ada setelah mulai, supaya refresh melanjutkan
+  const survival = params.get('mode') === 'survival';
+  const base = survival ? '/api/survival' : '/api/runs';
+  let maxHp = 100, pouch = 0, banked = 0;              // pouch = poin ronde ini, banked = poin yang sudah aman
 
   let character = null;
   let current = null;          // soal yang sedang tampil
@@ -22,20 +25,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   const hpBarFill = $('hpBarFill'), hpTextDisplay = $('hpTextDisplay');
   const characterSprite = $('characterSprite'), enemySprite = $('enemySprite');
   const enemyProjectile = $('enemyProjectile'), floatingIndicator = $('floatingIndicator');
-    const battleArena = $('battleArena'), impactDust = $('impactDust');
+  const battleArena = $('battleArena'), impactDust = $('impactDust');
   const questionIndexBadge = $('questionIndexBadge'), timerText = $('timerText'), progressPill = $('progressPill');
   const timerFill = $('timerFill');
   const questionText = $('questionText'), optionsList = $('optionsList'), gameMsg = $('gameMsg'), btnBack = $('btnBack');
   const resultModal = $('resultModal'), resultBanner = $('resultBanner'), resultSubtitle = $('resultSubtitle'), resultPose = $('resultPose');
   const statFinalScore = $('statFinalScore'), statFinalHp = $('statFinalHp'), statGameStatus = $('statGameStatus');
   const wrongList = $('wrongQuestionsList'), correctList = $('correctQuestionsList');
+  const checkpointModal = $('checkpointModal'), btnCpContinue = $('btnCpContinue'), btnCpStop = $('btnCpStop'), cpMsg = $('cpMsg');
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sleep = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? Math.min(ms, 120) : ms));
   const hold = (ms) => new Promise((r) => setTimeout(r, ms));   // waktu baca, tidak dipersingkat
   const escapeHtml = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
-  
+
   // ---------- Jalan menuju musuh: hanya di awal soal, berhenti saat menjawab ----------
   const WALK_MS = 2600;
   const WALK_ON = false;
@@ -111,34 +115,47 @@ document.addEventListener('DOMContentLoaded', async () => {
     console.error('Gagal memuat karakter:', err);
   }
 
-  api('GET', '/api/quizzes').then(({ status, data }) => {
-    const q = status === 200 && Array.isArray(data) ? data.find((x) => x.id === quizId) : null;
-    hudQuizTitle.textContent = q ? q.title : 'Kuis';
-  });
+  if (survival) {
+    hudQuizTitle.textContent = 'Mode Survival';
+  } else {
+    api('GET', '/api/quizzes').then(({ status, data }) => {
+      const q = status === 200 && Array.isArray(data) ? data.find((x) => x.id === quizId) : null;
+      hudQuizTitle.textContent = q ? q.title : 'Kuis';
+    });
+  }
 
   // ---------- Mulai atau lanjutkan ----------
   if (runId) {
-    const r = await api('GET', `/api/runs/${runId}`);
+    const r = await api('GET', `${base}/${runId}`);
     if (r.status !== 200) {
       return fatal(r.status === 404 || r.status === 401
         ? 'Permainan ini tidak ditemukan atau sesimu sudah berakhir.'
         : (r.data.error || 'Gagal memuat permainan.'));
     }
-    if (!r.data.question) return fatal('Permainan ini sudah selesai.');
-    updateHp(r.data.hp);
-    showQuestion(r.data.question, performance.now());
+    if (survival) { maxHp = r.data.max_hp || maxHp; pouch = r.data.pouch_points || 0; banked = r.data.banked_points || 0; }
+    if (r.data.checkpoint) {   // tanpa return: kode di bawah (tombol, animasi) harus tetap terpasang
+      updateHp(r.data.hp);
+      showCheckpoint(r.data.checkpoint);
+    } else {
+      if (!r.data.question) return fatal('Permainan ini sudah selesai.');
+      updateHp(r.data.hp);
+      showQuestion(r.data.question, performance.now());
+    }
   } else {
-    const body = { quiz_id: quizId, character_id: characterId, count };
-    let r = await api('POST', '/api/runs', body);
-    if (r.status === 401) {   // belum punya sesi: main sebagai tamu dengan nama yang diketik
+    const body = survival ? { character_id: characterId } : { quiz_id: quizId, character_id: characterId, count };
+    let r = await api('POST', base, body);
+    if (survival && r.status === 401) return fatal('Masuk ke akunmu dulu untuk bermain Survival.');
+    if (survival && r.status === 403) return fatal(r.data.error || 'Mode Survival hanya untuk pemain yang sudah masuk.');
+    if (r.status === 401) { 
       const g = await api('POST', '/api/auth/guest', { name: playerName });
       if (g.status !== 200) return fatal(g.data.error || 'Tidak bisa masuk sebagai tamu.');
-      r = await api('POST', '/api/runs', body);
+      r = await api('POST', base, body);
     }
     if (r.status !== 200 && r.status !== 201) return fatal(r.data.error || 'Gagal memulai permainan.');
     runId = r.data.run_id;
     params.set('run', runId);
     history.replaceState(null, '', `game.html?${params}`);
+    if (survival) maxHp = r.data.max_hp || maxHp;
     updateHp(r.data.hp);
     showQuestion(r.data.question, performance.now());
   }
@@ -147,8 +164,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   function showQuestion(q, receivedAt, focusFirst) {
     current = q;
     busy = false;
-    questionIndexBadge.textContent = `Soal ${q.position} dari ${q.total}`;
-    progressPill.textContent = `${q.position - 1} dari ${q.total} terjawab`;
+    questionIndexBadge.textContent = survival ? `Ronde ${q.round}, soal ${q.position} dari ${q.total}` : `Soal ${q.position} dari ${q.total}`;
+    progressPill.textContent = survival ? `Poin aman ${banked}, kantong ${pouch}` : `${q.position - 1} dari ${q.total} terjawab`;
     questionText.textContent = q.question_text;
     say('');
 
@@ -205,13 +222,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     optionsList.querySelectorAll('.option-btn').forEach((b) => { b.disabled = true; });
     if (btn) btn.classList.add('selected');
 
-    const r = await api('POST', `/api/runs/${runId}/answer`, { position: q.position, option_id: opt ? opt.id : null });
+    const r = await api('POST', `${base}/${runId}/answer`, { position: q.position, option_id: opt ? opt.id : null });
     const receivedAt = performance.now();
     if (r.status !== 200) {
       say(`${r.data.error || 'Gagal mengirim jawaban.'} Muat ulang halaman untuk melanjutkan permainan.`, true);
       return;
     }
     const d = r.data;
+    if (survival) { pouch = d.pouch_points; banked = d.banked_points; }
     const timedOut = d.timed_out || !opt;   // tanpa pilihan = waktu habis, juga saat masih dalam toleransi server
 
     optionsList.querySelectorAll('.option-btn').forEach((b) => {
@@ -225,7 +243,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         addTag(b, 'Jawabanmu');
       }
     });
-    if (d.is_correct) say('Benar.');
+    if (d.is_correct) say(survival ? `Benar, +${d.points_gained} poin.` : 'Benar.');
     else say(`${timedOut ? 'Waktu habis' : 'Salah'}, -${d.damage_taken} HP. Jawaban benar: ${d.correct_option_text}.`, true);
 
     review.push({
@@ -241,7 +259,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     await anim;
     if (d.finished) {
       await sleep(400);
-      showResult({ score: d.score, max_score: 100, final_hp: d.final_hp, details: review });
+      if (survival) showSurvivalResult(d.summary);
+      else showResult({ score: d.score, max_score: 100, final_hp: d.final_hp, details: review });
+      return;
+    }
+    if (d.checkpoint) {
+      updateHp(d.checkpoint.hp);   // pemulihan HP terlihat sebelum layar checkpoint
+      await sleep(500);
+      showCheckpoint(d.checkpoint);
       return;
     }
     showQuestion(d.next_question, receivedAt, true);   // waktu soal baru dihitung sejak balasan server
@@ -254,7 +279,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.appendChild(t);
   }
 
-    // ---------- Animasi musuh ----------
+  // ---------- Animasi musuh ----------
   const IMP = 'assets/sprites/imp_';
   const DUST = [1, 2, 3, 4].map((n) => `assets/sprites/dust${n}.png`);
   ['idle', 'idle2', 'wind1', 'wind2', 'wind3', 'release', 'recoil', 'hurt'].map((n) => `${IMP}${n}.png`)
@@ -282,7 +307,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     enemyProjectile.style.opacity = '1';
     const anim = enemyProjectile.animate(frames, { duration: ms(480), fill: 'forwards' });
-    return { anim, done: anim.finished.catch(() => {}), x: x1, y: y1 };
+    return { anim, done: anim.finished.catch(() => { }), x: x1, y: y1 };
   }
 
   async function puff(x, y) {
@@ -336,10 +361,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function updateHp(hp) {
     hp = Math.max(0, hp);
-    hpTextDisplay.textContent = `${hp} / 100`;
-    hpBarFill.style.width = `${hp}%`;
-    hpBarFill.classList.toggle('hp-low', hp <= 25);
-    hpBarFill.classList.toggle('hp-mid', hp > 25 && hp <= 50);
+    const pct = Math.min(100, (hp / maxHp) * 100);
+    hpTextDisplay.textContent = `${hp} / ${maxHp}`;
+    hpBarFill.style.width = `${pct}%`;
+    hpBarFill.classList.toggle('hp-low', pct <= 25);
+    hpBarFill.classList.toggle('hp-mid', pct > 25 && pct <= 50);
   }
 
   function showFloat(text, type) {
@@ -411,8 +437,83 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('btnPlayAgain').focus();
   }
 
-  $('btnPlayAgain').addEventListener('click', () => {
-    location.href = `game.html?quizId=${quizId}&charId=${characterId}&count=${count}&name=${encodeURIComponent(playerName)}`;
+  // ---------- Survival: checkpoint dan hasil akhir ----------
+  function showCheckpoint(cp) {
+    pouch = 0;
+    banked = cp.banked_points;
+    maxHp = cp.max_hp || maxHp;
+    $('cpTitle').textContent = `Ronde ${cp.round_cleared} selesai`;
+    $('cpSubtitle').textContent = cp.heal > 0 ? `HP pulih ${cp.heal}.` : 'HP-mu sudah penuh.';
+    $('cpBanked').textContent = cp.banked_points;
+    $('cpHp').textContent = `${cp.hp} / ${cp.max_hp}`;
+    $('cpNext').textContent = cp.next_round;
+    $('cpRule').textContent = `Ronde ${cp.next_round}: damage dasar ${cp.next_damage_per_wrong} per jawaban salah, ${cp.next_points_per_correct} poin per jawaban benar. ` +
+      'Kalau kalah, poin ronde itu hangus. Poin aman tetap tersimpan.';
+    btnCpContinue.textContent = `Lanjut ke ronde ${cp.next_round}`;
+    btnCpStop.textContent = `Berhenti dan simpan ${cp.banked_points} poin`;
+    btnCpContinue.disabled = false;
+    btnCpStop.disabled = false;
+    cpMsg.hidden = true;
+    checkpointModal.style.display = 'flex';
+    btnCpContinue.focus();
+  }
+
+  function cpFail(text) {
+    cpMsg.textContent = text;
+    cpMsg.hidden = false;
+    btnCpContinue.disabled = false;
+    btnCpStop.disabled = false;
+  }
+
+  btnCpContinue.addEventListener('click', async () => {
+    btnCpContinue.disabled = true;
+    btnCpStop.disabled = true;
+    const r = await api('POST', `${base}/${runId}/next`);
+    if (r.status !== 200) return cpFail(r.data.error || 'Gagal memulai ronde berikutnya.');
+    checkpointModal.style.display = 'none';
+    maxHp = r.data.max_hp || maxHp;
+    updateHp(r.data.hp);
+    showQuestion(r.data.question, performance.now(), true);
+    if (r.data.recycled) say('Semua soal sudah pernah keluar, jadi soal diulang.');
   });
-  $('btnGameLeaderboard').addEventListener('click', () => { location.href = `leaderboard.html?quiz=${quizId}`; });
+
+  btnCpStop.addEventListener('click', async () => {
+    btnCpContinue.disabled = true;
+    btnCpStop.disabled = true;
+    const r = await api('POST', `${base}/${runId}/stop`);
+    if (r.status !== 200) return cpFail(r.data.error || 'Gagal menyimpan skor.');
+    checkpointModal.style.display = 'none';
+    showSurvivalResult(r.data.summary);
+  });
+
+  function showSurvivalResult(s) {
+    resultModal.style.display = 'flex';
+    const dead = s.reason === 'dead';
+    resultBanner.textContent = dead ? 'Kalah, HP habis' : 'Berhenti, skor tersimpan';
+    resultBanner.className = `result-banner ${dead ? 'defeat' : 'victory'}`;
+    resultPose.src = dead ? 'assets/sprites/owl-sad.png' : 'assets/sprites/owl-happy.png';
+    if (dead) {
+      resultSubtitle.textContent = s.score > 0
+        ? `Kamu kalah di ronde ${s.rounds_cleared + 1}. Poin ronde itu hangus, ${s.score} poin dari ronde sebelumnya tetap tersimpan.`
+        : 'Kamu kalah di ronde pertama, jadi belum ada poin yang tersimpan.';
+    } else {
+      resultSubtitle.textContent = `${s.rounds_cleared} ronde selesai dengan ${s.score} poin.`;
+    }
+    const labels = resultModal.querySelectorAll('.stat-label');
+    ['Skor', 'Ronde selesai', 'Koin'].forEach((t, i) => { labels[i].textContent = t; });
+    statFinalScore.textContent = s.score;
+    statFinalHp.textContent = s.rounds_cleared;
+    statGameStatus.textContent = `+${s.coins_earned}`;
+    resultModal.querySelectorAll('.review-section').forEach((el) => { el.hidden = true; });
+    $('btnPlayAgain').focus();
+  }
+
+  $('btnPlayAgain').addEventListener('click', () => {
+    location.href = survival
+      ? `game.html?mode=survival&charId=${characterId}&name=${encodeURIComponent(playerName)}`
+      : `game.html?quizId=${quizId}&charId=${characterId}&count=${count}&name=${encodeURIComponent(playerName)}`;
+  });
+  $('btnGameLeaderboard').addEventListener('click', () => {
+    location.href = survival ? 'leaderboard.html?mode=survival' : `leaderboard.html?quiz=${quizId}`;
+  });
 });

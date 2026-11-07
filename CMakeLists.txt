@@ -160,7 +160,10 @@ set(CORE_SOURCES
     backend/repositories/RunRepository.cpp
     backend/engine/GameEngine.cpp
     backend/engine/QuestionSelector.cpp
+    backend/engine/SurvivalRules.cpp
     backend/engine/RunEngine.cpp
+    backend/repositories/SurvivalRepository.cpp
+    backend/engine/SurvivalEngine.cpp
 )  
 
 # Fitur login
@@ -195,12 +198,22 @@ configure_target(auth_tests)
 add_executable(selector_tests backend/test_selector.cpp ${CORE_SOURCES})
 configure_target(selector_tests)
 
+# Tes aturan survival (tanpa database)
+add_executable(survival_rule_tests backend/test_survival_rules.cpp ${CORE_SOURCES})
+configure_target(survival_rule_tests)
+
 # Tes mesin permainan (butuh MySQL, dilewati bila tidak aktif)
 add_executable(run_tests backend/test_runs.cpp ${CORE_SOURCES} ${AUTH_SOURCES})
 configure_target(run_tests)
+
+# Tes mesin survival (butuh MySQL, dilewati bila tidak aktif)
+add_executable(survival_tests backend/test_survival.cpp ${CORE_SOURCES} ${AUTH_SOURCES})
+configure_target(survival_tests)
 
 enable_testing()
 add_test(NAME oop_and_game COMMAND test_suite)
 add_test(NAME auth COMMAND auth_tests)
 add_test(NAME selector COMMAND selector_tests)
 add_test(NAME run COMMAND run_tests)
+add_test(NAME survival_rules COMMAND survival_rule_tests)
+add_test(NAME survival COMMAND survival_tests)

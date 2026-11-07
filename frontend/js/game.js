@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const hpBarFill = $('hpBarFill'), hpTextDisplay = $('hpTextDisplay');
   const characterSprite = $('characterSprite'), enemySprite = $('enemySprite');
   const enemyProjectile = $('enemyProjectile'), floatingIndicator = $('floatingIndicator');
+    const battleArena = $('battleArena'), impactDust = $('impactDust');
   const questionIndexBadge = $('questionIndexBadge'), timerText = $('timerText'), progressPill = $('progressPill');
   const timerFill = $('timerFill');
   const questionText = $('questionText'), optionsList = $('optionsList'), gameMsg = $('gameMsg'), btnBack = $('btnBack');
@@ -33,6 +34,34 @@ document.addEventListener('DOMContentLoaded', async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? Math.min(ms, 120) : ms));
   const hold = (ms) => new Promise((r) => setTimeout(r, ms));   // waktu baca, tidak dipersingkat
   const escapeHtml = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+
+  
+  // ---------- Jalan menuju musuh: hanya di awal soal, berhenti saat menjawab ----------
+  const WALK_MS = 2600;
+  const WALK_ON = false;
+  let walkTick = 0, walkEnd = 0, walkStep = 0, enterAnim = null;
+  const canWalk = () => !!character && /_idle\.png$/.test(character.sprite_idle);
+  const walkSrc = (n) => character.sprite_idle.replace(/_idle\.png$/, `_walk${n}.png`);
+  function preloadWalk() { if (canWalk()) [1, 2, 3, 4].forEach((n) => { new Image().src = walkSrc(n); }); }
+  function stopWalk() {
+    clearInterval(walkTick);
+    clearTimeout(walkEnd);
+    if (enterAnim) { enterAnim.finish(); enterAnim = null; }
+    battleArena.classList.remove('is-walking');
+    if (canWalk() && /_walk\d\.png$/.test(characterSprite.getAttribute('src') || '')) characterSprite.src = character.sprite_idle;
+  }
+  function startWalk() {
+    stopWalk();
+    if (reduceMotion || !WALK_ON) return;
+    enterAnim = enemySprite.animate([{ transform: 'translateX(320px)' }, { transform: 'none' }], { duration: 800, easing: 'steps(8, end)' });
+    battleArena.classList.add('is-walking');
+    walkStep = 0;
+    if (canWalk()) {
+      characterSprite.src = walkSrc(1);
+      walkTick = setInterval(() => { characterSprite.src = walkSrc(1 + (++walkStep % 4)); }, 130);
+    }
+    walkEnd = setTimeout(stopWalk, WALK_MS);
+  }
 
   function say(text, isError) {
     gameMsg.textContent = text;
@@ -77,6 +106,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     character = all.find((c) => c.id === characterId) || all[0];
     hudAvatarImg.src = character.sprite_idle;
     characterSprite.src = character.sprite_idle;
+    preloadWalk();
   } catch (err) {
     console.error('Gagal memuat karakter:', err);
   }
@@ -135,6 +165,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     if (focusFirst) optionsList.firstElementChild.focus({ preventScroll: true });
     startTimer(receivedAt + q.remaining_ms, q.time_limit_sec * 1000);
+    startWalk();
   }
 
   function startTimer(at, limit) {
@@ -169,6 +200,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (busy || !current) return;
     busy = true;
     stopTimer();
+    stopWalk();
     const q = current;
     optionsList.querySelectorAll('.option-btn').forEach((b) => { b.disabled = true; });
     if (btn) btn.classList.add('selected');
@@ -222,19 +254,68 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.appendChild(t);
   }
 
+    // ---------- Animasi musuh ----------
+  const IMP = 'assets/sprites/imp_';
+  const DUST = [1, 2, 3, 4].map((n) => `assets/sprites/dust${n}.png`);
+  ['idle', 'idle2', 'wind1', 'wind2', 'wind3', 'release', 'recoil', 'hurt'].map((n) => `${IMP}${n}.png`)
+    .concat(DUST, 'assets/sprites/stone.png').forEach((src) => { new Image().src = src; });
+  const setImp = (n) => { enemySprite.src = `${IMP}${n}.png`; };
+  const ms = (t) => (reduceMotion ? Math.min(t, 120) : t);
+  let impBusy = false, impAlt = false;
+  setInterval(() => { if (!impBusy && !reduceMotion) { impAlt = !impAlt; setImp(impAlt ? 'idle2' : 'idle'); } }, 700);
+
+  // batu melengkung dari ketapel ke dada karakter, posisi dipatok kelipatan 3 px (satu piksel seni)
+  function throwStone() {
+    const a = battleArena.getBoundingClientRect(), e = enemySprite.getBoundingClientRect(), c = characterSprite.getBoundingClientRect();
+    const half = enemyProjectile.offsetWidth / 2;
+    const x0 = e.left - a.left + e.width * 0.08, y0 = e.top - a.top + e.height * 0.48;
+    const x1 = c.left - a.left + c.width * 0.5, y1 = c.top - a.top + c.height * 0.45;
+    const lift = Math.min(70, Math.abs(x0 - x1) * 0.18), N = 9, frames = [];
+    const snap = (v) => Math.round(v / 3) * 3;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      frames.push({
+        left: `${snap(x0 + (x1 - x0) * t - half)}px`,
+        top: `${snap(y0 + (y1 - y0) * t - 4 * lift * t * (1 - t) - half)}px`,
+        easing: 'steps(1, jump-start)',
+      });
+    }
+    enemyProjectile.style.opacity = '1';
+    const anim = enemyProjectile.animate(frames, { duration: ms(480), fill: 'forwards' });
+    return { anim, done: anim.finished.catch(() => {}), x: x1, y: y1 };
+  }
+
+  async function puff(x, y) {
+    impactDust.hidden = false;
+    for (const src of DUST) {
+      impactDust.src = src;
+      impactDust.style.left = `${x - impactDust.offsetWidth / 2}px`;
+      impactDust.style.top = `${y - impactDust.offsetHeight / 2}px`;
+      await sleep(80);
+    }
+    impactDust.hidden = true;
+  }
+
   async function animate(d, timedOut) {
     if (d.is_correct) {
       if (character) characterSprite.src = character.sprite_win;
       characterSprite.className = 'character-sprite anim-victory-jump';
       showFloat('Benar', 'correct');
-      await sleep(1100);
+      impBusy = true; setImp('hurt');
+      await sleep(700);
+      setImp('idle'); impBusy = false;
+      await sleep(400);
     } else {
-      enemySprite.classList.remove('enemy-fire');
-      enemyProjectile.classList.remove('firing');
-      void enemyProjectile.offsetWidth;
-      enemySprite.classList.add('enemy-fire');
-      enemyProjectile.classList.add('firing');
-      await sleep(350);
+      impBusy = true;
+      for (const n of ['wind1', 'wind2', 'wind3']) { setImp(n); await sleep(130); }
+      setImp('release');
+      const shot = throwStone();
+      await sleep(110);
+      setImp('recoil');
+      await shot.done;
+      enemyProjectile.style.opacity = '0';
+      shot.anim.cancel();
+      setImp('idle'); impBusy = false;
 
       if (character) characterSprite.src = character.sprite_hit;
       let cls = 'character-sprite anim-shake-hit';
@@ -242,6 +323,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       characterSprite.className = cls;
       showFloat(`${timedOut ? 'Waktu habis' : 'Salah'}, -${d.damage_taken} HP`, 'damage');
       updateHp(d.hp_after);
+      puff(shot.x, shot.y);
       await sleep(1000);
       if (d.hp_after <= 0) {
         characterSprite.className = 'character-sprite anim-ko-fall';

@@ -31,29 +31,41 @@
 /* arena: karakter di kiri, musuh di kanan, berdiri di tanah pixel */
 .battle-arena {
   position: relative; display: flex; align-items: flex-end; justify-content: space-between;
+    --u: 3px;   /* 1 piksel seni = 3 px layar (2 px di HP) */
   height: 230px; padding: 0 32px 24px; margin: 3px 3px 24px; overflow: hidden; background: var(--mv-panel);
   box-shadow: 0 -3px 0 0 var(--mv-edge), 0 3px 0 0 var(--mv-edge), -3px 0 0 0 var(--mv-edge), 3px 0 0 0 var(--mv-edge);
 }
-.battle-arena::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 24px;
-  background: var(--mv-line); border-top: 4px solid var(--mv-edge);
+
+/* latar tiga lapis: langit diam, kota gulir pelan, tanah gulir lebih cepat; gulir maju satu piksel seni per langkah */
+.bg-layer { position: absolute; left: 0; right: 0; z-index: 0; background-repeat: repeat-x; image-rendering: pixelated; pointer-events: none; }
+.bg-sky { top: 0; bottom: 0; background-image: url("../assets/bg/sky.png"); background-size: calc(var(--u) * 238) auto; background-position: 0 calc(var(--u) * -7); }
+.bg-city {
+  bottom: calc(var(--u) * -15); height: calc(var(--u) * 92);
+  background-image: url("../assets/bg/city.png"); background-size: calc(var(--u) * 478) auto;
+  animation: bg-scroll-city 34s steps(478) infinite paused;
 }
-.character-stage { position: relative; z-index: 2; width: 160px; height: 160px; display: flex; align-items: flex-end; justify-content: center; }
+.bg-ground {
+  bottom: 0; height: calc(var(--u) * 15);
+  background-image: url("../assets/bg/ground.png"); background-size: calc(var(--u) * 476) auto;
+  animation: bg-scroll-ground 14s steps(476) infinite paused;
+}
+.battle-arena.is-walking .bg-city, .battle-arena.is-walking .bg-ground { animation-play-state: running; }
+@keyframes bg-scroll-city { to { background-position-x: calc(var(--u) * -478); } }
+@keyframes bg-scroll-ground { to { background-position-x: calc(var(--u) * -476); } }
+
+.character-stage { position: relative; z-index: 2; width: 190px; height: 198px; display: flex; align-items: flex-end; justify-content: center; }
 .character-sprite { width: 150px; height: 150px; object-fit: contain; }
-.enemy-sprite { position: relative; z-index: 2; height: 129px; width: auto; image-rendering: pixelated; }
-.enemy-sprite.enemy-fire { animation: enemy-fire .25s steps(1, end); }
-@keyframes enemy-fire { 0% { transform: translateX(0); } 40% { transform: translateX(-10px); } 100% { transform: translateX(0); } }
+.character-sprite[src$=".png"] { width: auto; height: auto; image-rendering: pixelated; }
+.enemy-sprite { position: relative; z-index: 2; height: 162px; width: auto; image-rendering: pixelated; }
 
 /* batu dari ketapel musuh */
 .projectile {
-  position: absolute; z-index: 3; right: 150px; bottom: 112px; width: 12px; height: 12px;
-  background: var(--mv-ink); box-shadow: 0 0 0 3px var(--mv-bg); opacity: 0; pointer-events: none;
+  position: absolute; z-index: 3; left: 0; top: 0; width: 39px; height: 39px;
+  background: url("../assets/sprites/stone.png") center / 100% 100% no-repeat; image-rendering: pixelated;
+  opacity: 0; pointer-events: none;
 }
-.projectile.firing { animation: fly-stone .5s steps(8, end) forwards; }
-@keyframes fly-stone {
-  0% { right: 150px; opacity: 1; }
-  100% { right: calc(100% - 210px); opacity: 1; }
-}
+.impact-dust { position: absolute; z-index: 4; width: 96px; height: auto; image-rendering: pixelated; pointer-events: none; }
+.impact-dust[hidden] { display: none; }
 
 /* teks melayang: kata + angka, tidak mengandalkan warna saja */
 .floating-indicator {
@@ -158,18 +170,20 @@
 }
 @media (max-width: 520px) {
   .gm-main { padding-top: 20px; }
-  .battle-arena { height: 190px; padding: 0 12px 22px; }
-  .character-stage { width: 110px; height: 110px; }
+  .battle-arena { --u: 2px; height: 190px; padding: 0 12px 16px; }
+  .character-stage { width: 120px; height: 132px; }
   .character-sprite { width: 104px; height: 104px; }
-  .enemy-sprite { height: 86px; }
-  .projectile { right: 100px; bottom: 90px; }
-  @keyframes fly-stone { 0% { right: 100px; opacity: 1; } 100% { right: calc(100% - 140px); opacity: 1; } }
+  .character-sprite[src$=".png"] { zoom: .6667; }
+  .enemy-sprite { height: 108px; }
+  .projectile { width: 26px; height: 26px; }
+  .impact-dust { width: 64px; }
   .question-box { padding: 16px; }
   .question-text { font-size: 19px; }
   .modal-content { padding: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hp-bar-fill { transition: none; }
+  .bg-city, .bg-ground { animation: none; }
   .projectile.firing, .enemy-sprite.enemy-fire, .damage-text, .correct-text, [class*="anim-"] { animation-duration: .01s; animation-iteration-count: 1; }
 }
 

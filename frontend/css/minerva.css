@@ -136,7 +136,7 @@ button:disabled, input:disabled { cursor: not-allowed; }
 }
 .char-pick { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; padding: 0; font: inherit; color: inherit; text-align: center; background: none; border: 0; }
 .char-pick:focus-visible { outline-offset: 6px; }
-.char-avatar-box { height: 124px; display: flex; align-items: center; justify-content: center; }
+.char-avatar-box { height: 130px; display: flex; align-items: center; justify-content: center; }
 .char-avatar-box img { max-height: 120px; width: auto; max-width: 100%; object-fit: contain; }
 .char-name { font: 700 21px var(--mv-head); }
 .char-type-badge { padding: 2px 12px; font: 700 14px var(--mv-head); color: var(--mv-ink); background: var(--mv-panel-2); border: 2px solid var(--mv-edge); }
@@ -198,3 +198,7 @@ button:disabled, input:disabled { cursor: not-allowed; }
 .mv-count-opt:hover span { --c: var(--mv-ink); }
 .mv-count-opt input:checked + span { --c: var(--mv-gold); color: var(--mv-on-gold); background: var(--mv-gold); }
 .mv-count-opt input:focus-visible + span { outline: 3px solid var(--mv-gold); outline-offset: 5px; }
+
+
+/* sprite pixel art (PNG): skala 2/3 dari berkas x3 = 2 px layar per piksel seni, rata */
+.char-avatar-box img[src$=".png"], .cm-img[src$=".png"] { width: auto; height: auto; max-height: none; zoom: .6667; image-rendering: pixelated; }

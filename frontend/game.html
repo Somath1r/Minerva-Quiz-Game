@@ -40,12 +40,16 @@
     </div>
 
     <div class="battle-arena" id="battleArena">
+      <div class="bg-layer bg-sky" aria-hidden="true"></div>
+      <div class="bg-layer bg-city" aria-hidden="true"></div>
+      <div class="bg-layer bg-ground" aria-hidden="true"></div>
       <div class="character-stage">
         <img id="characterSprite" class="character-sprite" src="assets/characters/knight_idle.svg" alt="Karakter kamu">
       </div>
       <div id="enemyProjectile" class="projectile"></div>
+      <img id="impactDust" class="impact-dust" alt="" hidden>
       <div id="floatingIndicator" class="floating-indicator" aria-live="polite"></div>
-      <img id="enemySprite" class="enemy-sprite" src="assets/sprites/enemy-slingshot.png" alt="Musuh dengan ketapel">
+      <img id="enemySprite" class="enemy-sprite" src="assets/sprites/imp_idle.png" alt="Musuh dengan ketapel">
     </div>
 
     <section class="question-box" id="questionContainer" aria-live="polite">

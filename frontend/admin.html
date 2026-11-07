@@ -22,7 +22,8 @@
 
   <main class="mv-main ad-main">
     <h1>Kelola kuis</h1>
-    <p class="ad-lead">Atur kuis, soal, dan pilihan jawaban. Perubahan langsung tersimpan di database.</p>
+    <p class="ad-lead">Atur kuis, soal, dan pilihan jawaban. Perubahan langsung tersimpan di database. Akun pemain ada di bagian 
+    <a href="#userListTitle">Pengguna</a> di bawah.</p>
 
     <section class="mv-card ad-card" aria-labelledby="quizListTitle">
       <div class="ad-head">
@@ -32,10 +33,18 @@
       <div class="ad-scroll" tabindex="0" role="region" aria-label="Tabel kuis">
         <table class="ad-table">
           <thead>
-            <tr><th scope="col">ID</th><th scope="col">Judul</th><th scope="col">Deskripsi</th><th scope="col">Dibuat</th><th scope="col">Aksi</th></tr>
+            <tr>
+              <th scope="col">ID</th>
+              <th scope="col">Judul</th>
+              <th scope="col">Deskripsi</th>
+              <th scope="col">Dibuat</th>
+              <th scope="col">Aksi</th>
+            </tr>
           </thead>
           <tbody id="quizTableBody">
-            <tr><td colspan="5" class="ad-msg">Memuat daftar kuis...</td></tr>
+            <tr>
+              <td colspan="5" class="ad-msg">Memuat daftar kuis...</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -54,6 +63,22 @@
       </div>
       <div id="questionsContainer"></div>
     </section>
+
+    <section class="mv-card ad-card" aria-labelledby="userListTitle">
+      <div class="ad-head">
+        <h2 id="userListTitle">Pengguna</h2>
+      </div>
+      <div class="ad-scroll" tabindex="0" role="region" aria-label="Tabel pengguna">
+        <table class="ad-table">
+          <thead>
+            <tr><th scope="col">ID</th><th scope="col">Nama</th><th scope="col">Peran</th><th scope="col">Terdaftar</th><th scope="col">Aksi</th></tr>
+          </thead>
+          <tbody id="userTableBody">
+            <tr><td colspan="5" class="ad-msg">Memuat daftar pengguna...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 
   <div id="toast" class="ad-toast" role="alert" hidden></div>
@@ -65,7 +90,8 @@
       <input type="hidden" id="quizIdInput" value="">
       <div class="ad-field">
         <label for="quizTitleInput" class="mv-label">Judul kuis</label>
-        <input type="text" id="quizTitleInput" class="mv-input" maxlength="120" placeholder="Contoh: Pemrograman OOP C++">
+        <input type="text" id="quizTitleInput" class="mv-input" maxlength="120"
+          placeholder="Contoh: Pemrograman OOP C++">
       </div>
       <div class="ad-field">
         <label for="quizDescInput" class="mv-label">Deskripsi</label>
@@ -96,6 +122,17 @@
           <option value="hard">Sulit</option>
         </select>
       </div>
+      <div class="ad-field">
+        <label for="questionImageInput" class="mv-label">Gambar soal (opsional)</label>
+        <input type="file" id="questionImageInput" class="ad-file" accept="image/png,image/jpeg,image/webp,image/gif"
+          aria-describedby="questionImageHint">
+        <p class="ad-hint" id="questionImageHint">PNG, JPG, WebP, atau GIF, maksimal 512 KB. Contoh: bendera untuk soal
+          tebak negara.</p>
+        <div class="ad-thumb-row" id="questionImageRow" hidden>
+          <img id="questionImagePreview" class="ad-thumb" alt="Pratinjau gambar soal">
+          <button type="button" id="btnRemoveQuestionImage" class="btn-detail ad-small ad-danger">Hapus gambar</button>
+        </div>
+      </div>
       <fieldset class="ad-field ad-opts">
         <legend class="mv-label">Pilihan jawaban (2 sampai 5, tepat satu benar)</legend>
         <div id="optionRowsContainer"></div>
@@ -113,7 +150,8 @@
   <div id="importModal" class="ad-overlay" hidden>
     <div class="ad-dialog ad-dialog--wide" role="dialog" aria-modal="true" aria-labelledby="importTitle">
       <h2 id="importTitle">Impor soal</h2>
-      <p class="ad-dlg-msg">Kolom: soal, A, B, C, D, E, benar, tingkat. Baris pertama boleh judul kolom. Tingkat: mudah, sedang, atau sulit (kosong = sedang).</p>
+      <p class="ad-dlg-msg">Kolom: soal, A, B, C, D, E, benar, tingkat. Baris pertama boleh judul kolom. Tingkat: mudah,
+        sedang, atau sulit (kosong = sedang).</p>
       <div class="ad-field">
         <label for="importFile" class="mv-label">Pilih file CSV</label>
         <input type="file" id="importFile" accept=".csv,.txt,text/csv,text/plain" class="ad-file">
@@ -142,7 +180,8 @@
         <label for="dlgText" class="mv-label" id="dlgTextLabel">Teks</label>
         <textarea id="dlgText" class="mv-input ad-area" rows="2"></textarea>
       </div>
-      <label class="ad-check" id="dlgCheckWrap" hidden><input type="checkbox" id="dlgCheck"> <span>Jadikan kunci jawaban benar</span></label>
+      <label class="ad-check" id="dlgCheckWrap" hidden><input type="checkbox" id="dlgCheck"> <span>Jadikan kunci jawaban
+          benar</span></label>
       <p class="ad-err" id="dlgErr" role="alert" hidden></p>
       <div class="ad-actions">
         <button type="button" id="dlgOk" class="mv-btn">OK</button>

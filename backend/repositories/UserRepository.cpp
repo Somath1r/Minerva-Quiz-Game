@@ -54,6 +54,22 @@ bool UserRepository::remove(int id) {
     return stmt->execute();
 }
 
+bool UserRepository::removeWithData(int id) {
+    static const char* const kDependent[] = {
+        "DELETE FROM auth_sessions WHERE user_id = ?",
+        "DELETE FROM game_sessions WHERE user_id = ?",
+        "DELETE FROM game_runs WHERE user_id = ?",
+        "DELETE FROM survival_runs WHERE user_id = ?",
+    };
+    auto& db = QuizGame::Database::getInstance();
+    for (const char* sql : kDependent) {
+        auto stmt = db.prepare(sql);
+        stmt->bindInt(1, id);
+        if (!stmt->execute()) return false;
+    }
+    return remove(id);
+}
+
 int UserRepository::countAdmins() {
     auto stmt = QuizGame::Database::getInstance().prepare(
         "SELECT COUNT(*) AS c FROM users WHERE role = 'admin'");

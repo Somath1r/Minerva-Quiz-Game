@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---------- Jalan menuju musuh: hanya di awal soal, berhenti saat menjawab ----------
   const WALK_MS = 2600;
-  const WALK_ON = false;
+  const WALK_ON = true;
   let walkTick = 0, walkEnd = 0, walkStep = 0, enterAnim = null;
   const canWalk = () => !!character && /_idle\.png$/.test(character.sprite_idle);
   const walkSrc = (n) => character.sprite_idle.replace(/_idle\.png$/, `_walk${n}.png`);
@@ -161,12 +161,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // ---------- Soal dan timer ----------
+  function showQuestionImage(url) {
+    const fig = $('questionFigure'), img = $('questionImage'), err = $('questionImageErr');
+    err.hidden = true;
+    if (!url) { fig.hidden = true; img.removeAttribute('src'); return; }
+    fig.hidden = false;
+    img.hidden = false;
+    img.onerror = () => { img.hidden = true; err.hidden = false; };
+    img.src = url;
+  }
+
   function showQuestion(q, receivedAt, focusFirst) {
     current = q;
     busy = false;
     questionIndexBadge.textContent = survival ? `Ronde ${q.round}, soal ${q.position} dari ${q.total}` : `Soal ${q.position} dari ${q.total}`;
     progressPill.textContent = survival ? `Poin aman ${banked}, kantong ${pouch}` : `${q.position - 1} dari ${q.total} terjawab`;
     questionText.textContent = q.question_text;
+    showQuestionImage(q.image_url);
     say('');
 
     optionsList.replaceChildren();

@@ -270,3 +270,13 @@ RoleChangeStatus AuthService::changeRole(const User& actor, int targetId, Role n
     users_.logRoleChange(actor.getId(), targetId, oldRole, newRole);
     return RoleChangeStatus::Ok;
 }
+
+
+DeleteUserStatus AuthService::deleteUser(const User& actor, int targetId) {
+    if (!actor.canManageQuizzes()) return DeleteUserStatus::Error;   // hanya admin (lapis kedua)
+    if (actor.getId() == targetId) return DeleteUserStatus::Self;
+
+    std::lock_guard<std::mutex> lock(adminMutex_);
+    if (!users_.findById(targetId)) return DeleteUserStatus::NotFound;
+    return users_.removeWithData(targetId) ? DeleteUserStatus::Ok : DeleteUserStatus::Error;
+}

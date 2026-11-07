@@ -209,3 +209,9 @@
   background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(14, 26, 28, .55) 9px 12px);
 }
 .timer-bar-fill.is-low { background-color: var(--mv-red); }
+
+/* gambar soal */
+.question-figure { margin: 0 0 20px; text-align: center; }
+.question-image { display: inline-block; max-width: 100%; max-height: 220px; object-fit: contain; background: var(--mv-bg); border: 3px solid var(--mv-line); }
+.question-figure-err { font-size: 15px; color: var(--mv-mute); }
+@media (max-width: 600px) { .question-image { max-height: 160px; } }

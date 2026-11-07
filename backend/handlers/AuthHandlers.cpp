@@ -132,6 +132,26 @@ void AuthHandlers::registerRoutes(httplib::Server& svr, AuthGuard& guard) {
         }
         AuthGuard::sendError(res, 500, "Gagal mengubah peran.");
     });
+
+    svr.Delete(R"(/api/admin/users/(\d+))", [&guard, &auth](const httplib::Request& req, httplib::Response& res) {
+        auto admin = guard.requireAdmin(req, res);
+        if (!admin) return;
+        int targetId = 0;
+        try { targetId = std::stoi(req.matches[1]); }
+        catch (...) { AuthGuard::sendError(res, 400, "ID pengguna tidak valid."); return; }
+
+        switch (auth.deleteUser(*admin, targetId)) {
+            case DeleteUserStatus::Ok:
+                AuthGuard::sendJson(res, 200, {{"message", "Akun dihapus."}});
+                return;
+            case DeleteUserStatus::NotFound:
+                AuthGuard::sendError(res, 404, "Pengguna tidak ditemukan."); return;
+            case DeleteUserStatus::Self:
+                AuthGuard::sendError(res, 409, "Tidak bisa menghapus akunmu sendiri."); return;
+            case DeleteUserStatus::Error: break;
+        }
+        AuthGuard::sendError(res, 500, "Gagal menghapus akun.");
+    });
 }
 
 } // namespace QuizGame

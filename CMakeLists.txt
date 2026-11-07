@@ -143,6 +143,7 @@ endfunction()
 # Inti data + game (dipakai server dan semua tes)
 set(CORE_SOURCES
     backend/db.cpp
+    backend/services/ImageStore.cpp
     backend/models/Option.cpp
     backend/models/Question.cpp
     backend/models/Quiz.cpp
@@ -194,6 +195,10 @@ configure_target(test_suite)
 add_executable(auth_tests backend/test_auth.cpp ${CORE_SOURCES} ${AUTH_SOURCES})
 configure_target(auth_tests)
 
+# Tes penyimpanan gambar soal (tanpa database)
+add_executable(image_tests backend/test_images.cpp ${CORE_SOURCES})
+configure_target(image_tests)
+
 # Tes pemilihan soal (tanpa database)
 add_executable(selector_tests backend/test_selector.cpp ${CORE_SOURCES})
 configure_target(selector_tests)
@@ -217,3 +222,4 @@ add_test(NAME selector COMMAND selector_tests)
 add_test(NAME run COMMAND run_tests)
 add_test(NAME survival_rules COMMAND survival_rule_tests)
 add_test(NAME survival COMMAND survival_tests)
+add_test(NAME images COMMAND image_tests)

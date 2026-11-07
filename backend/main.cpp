@@ -36,7 +36,7 @@ static std::string hostOfOrigin(std::string origin) {
 
 // Pengamanan lapisan HTTP: batas ukuran/waktu, anti-CSRF, header keamanan
 static void configureSecurity(httplib::Server& svr) {
-    svr.set_payload_max_length(64 * 1024);          // body maksimal 64 KB
+    svr.set_payload_max_length(600 * 1024);         // body maksimal 600 KB (gambar soal maks 512 KB)
     svr.set_read_timeout(10, 0);                    // klien lambat diputus (anti slowloris)
     svr.set_write_timeout(10, 0);
     svr.set_keep_alive_max_count(20);

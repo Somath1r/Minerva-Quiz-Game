@@ -23,6 +23,9 @@ public:
     std::optional<UserAccount> findById(int id) override;
     bool save(UserAccount& account) override;   // INSERT akun baru (id diisi setelahnya)
     bool remove(int id) override;
+    // Hapus akun beserta jejaknya: sesi login, skor klasik, run klasik dan survival.
+    // (skor survival dan dompet ikut terhapus lewat ON DELETE CASCADE)
+    bool removeWithData(int id);
 
     std::optional<UserAccount> findByUsername(const std::string& username);
     int countAdmins();

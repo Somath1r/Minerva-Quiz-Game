@@ -35,6 +35,7 @@ nlohmann::json SurvivalEngine::questionView(const SurvivalRow& run, const Questi
         {"points_per_correct", SurvivalRules::pointsPerCorrect(run.round)},
         {"question_id", q.getId()},
         {"question_text", q.getQuestionText()},
+        {"image_url", q.getImageUrl().empty() ? nlohmann::json(nullptr) : nlohmann::json(q.getImageUrl())},
         {"difficulty", q.getDifficulty()},
         {"time_limit_sec", limitMs / 1000},
         {"remaining_ms", remaining},

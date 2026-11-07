@@ -205,9 +205,12 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="ad-q-text"><span class="ad-q-num">Soal ${idx + 1}.</span> ${esc(q.question_text)}</div>
           <div class="ad-row-actions">
             <button type="button" class="btn-detail ad-small q-edit">Ubah teks</button>
+            <button type="button" class="btn-detail ad-small q-img">${q.image_url ? 'Ganti gambar' : 'Tambah gambar'}</button>
+            ${q.image_url ? '<button type="button" class="btn-detail ad-small ad-danger q-img-del">Hapus gambar</button>' : ''}
             <button type="button" class="btn-detail ad-small ad-danger q-del">Hapus soal</button>
           </div>
         </div>
+        ${q.image_url ? `<img class="ad-thumb ad-q-img" src="${esc(q.image_url)}" alt="Gambar soal ${idx + 1}">` : ''}
         <label class="ad-diff">Tingkat
           <select class="mv-input q-diff" aria-label="Tingkat kesulitan soal ${idx + 1}">
             <option value="easy">Mudah</option>
@@ -238,6 +241,9 @@ document.addEventListener('DOMContentLoaded', () => {
       diff.value = q.difficulty || 'normal';
       diff.addEventListener('change', () => changeDifficulty(q, diff));
       card.querySelector('.q-edit').addEventListener('click', () => editQuestionText(q));
+      card.querySelector('.q-img').addEventListener('click', () => changeImage(q));
+      const imgDel = card.querySelector('.q-img-del');
+      if (imgDel) imgDel.addEventListener('click', () => removeImage(q));
       card.querySelector('.q-del').addEventListener('click', () => deleteQuestion(q));
       const add = card.querySelector('.q-add');
       if (add) add.addEventListener('click', () => addOption(q));
@@ -264,11 +270,91 @@ document.addEventListener('DOMContentLoaded', () => {
     optionRowsContainer.appendChild(row);
   }
 
+  /* ---------- gambar soal: unggah ke server, simpan path-nya ---------- */
+  const MAX_IMAGE = 512 * 1024;
+  let pendingImage = '';   // path hasil unggahan untuk soal yang sedang dibuat
+
+  async function uploadImage(file) {
+    if (file.size > MAX_IMAGE) throw new Error('Ukuran gambar maksimal 512 KB.');
+    const res = await fetch('/api/uploads/image', {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      body: file
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Gagal mengunggah gambar.');
+    return data.image_url;
+  }
+
+  function pickImageFile() {
+    return new Promise((resolve) => {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/png,image/jpeg,image/webp,image/gif';
+      inp.addEventListener('change', () => resolve(inp.files[0] || null));
+      inp.addEventListener('cancel', () => resolve(null));
+      inp.click();
+    });
+  }
+
+  function showPendingImage() {
+    $('questionImageRow').hidden = !pendingImage;
+    if (pendingImage) $('questionImagePreview').src = pendingImage;
+    else $('questionImagePreview').removeAttribute('src');
+  }
+
+  $('questionImageInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    showErr('questionModalErr', '');
+    $('btnSaveQuestion').disabled = true;
+    try {
+      pendingImage = await uploadImage(file);
+    } catch (err) {
+      pendingImage = '';
+      e.target.value = '';
+      showErr('questionModalErr', err.message);
+    }
+    $('btnSaveQuestion').disabled = false;
+    showPendingImage();
+  });
+
+  $('btnRemoveQuestionImage').addEventListener('click', () => {
+    pendingImage = '';
+    $('questionImageInput').value = '';
+    showPendingImage();
+    $('questionImageInput').focus();
+  });
+
+  async function changeImage(q) {
+    const file = await pickImageFile();
+    if (!file) return;
+    try {
+      const path = await uploadImage(file);
+      await api(`/api/questions/${q.id}`, 'PUT', { question_text: q.question_text, image_url: path });
+      await loadQuestions();
+      toast('Gambar soal disimpan.');
+    } catch (err) { toast(err.message, true); }
+  }
+
+  async function removeImage(q) {
+    const r = await ask({ title: 'Hapus gambar', msg: 'Hapus gambar dari soal ini? Soalnya sendiri tidak ikut terhapus.', okText: 'Hapus', danger: true });
+    if (!r) return;
+    try {
+      await api(`/api/questions/${q.id}`, 'PUT', { question_text: q.question_text, image_url: '' });
+      await loadQuestions();
+      toast('Gambar dihapus.');
+    } catch (err) { toast(err.message, true); }
+  }
+
   $('btnOpenCreateQuestionModal').addEventListener('click', () => {
     if (!currentQuiz) return;
     $('questionModalTitle').textContent = 'Tambah soal';
     $('questionTextInput').value = '';
     $('questionDiffInput').value = 'normal';
+    pendingImage = '';
+    $('questionImageInput').value = '';
+    showPendingImage();
     optionRowsContainer.replaceChildren();
     for (let i = 0; i < 4; i++) addOptionRow();
     showErr('questionModalErr', '');
@@ -292,7 +378,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (data.some((o) => !o.option_text)) { showErr('questionModalErr', 'Semua pilihan jawaban harus diisi.'); return; }
     if (data.filter((o) => o.is_correct).length !== 1) { showErr('questionModalErr', 'Tandai tepat satu pilihan sebagai yang benar.'); return; }
     try {
-      await api(`/api/quizzes/${currentQuiz.id}/questions`, 'POST', { question_text: qText, difficulty: $('questionDiffInput').value, options: data });
+      const payload = { question_text: qText, difficulty: $('questionDiffInput').value, options: data };
+      if (pendingImage) payload.image_url = pendingImage;
+      await api(`/api/quizzes/${currentQuiz.id}/questions`, 'POST', payload);
       closeOverlay($('questionModal'));
       await loadQuestions();
       toast('Soal tersimpan.');
@@ -446,5 +534,83 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  /* ---------- 3. pengguna ---------- */
+  const userTableBody = $('userTableBody');
+  let myId = null;
+
+  function userMsg(text, isError) {
+    userTableBody.innerHTML = `<tr><td colspan="5" class="ad-msg${isError ? ' is-error' : ''}">${esc(text)}</td></tr>`;
+  }
+
+  async function loadUsers() {
+    userMsg('Memuat daftar pengguna...');
+    try {
+      if (myId === null) {
+        const me = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        if (me.ok) myId = (await me.json()).id;
+      }
+      const res = await fetch('/api/admin/users');
+      if (!res.ok) throw new Error('Gagal memuat pengguna');
+      renderUsers(await res.json());
+    } catch (err) {
+      userMsg(err.message, true);
+    }
+  }
+
+  function renderUsers(users) {
+    if (!users.length) return userMsg('Belum ada pengguna.');
+    userTableBody.replaceChildren();
+    users.forEach((u) => {
+      const isAdmin = u.role === 'admin';
+      const self = u.id === myId;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="ad-id">${esc(u.id)}</td>
+        <td class="ad-title">${esc(u.username)}${self ? '<span class="ad-badge">kamu</span>' : ''}</td>
+        <td class="ad-sub">${isAdmin ? 'Admin' : 'Pemain'}</td>
+        <td class="ad-sub">${esc(u.created_at || '-')}</td>
+        <td>${self ? '<span class="ad-sub">Akun yang sedang dipakai</span>' : `<div class="ad-row-actions">
+          <button type="button" class="btn-detail ad-small u-role">${isAdmin ? 'Jadikan pemain' : 'Jadikan admin'}</button>
+          <button type="button" class="btn-detail ad-small ad-danger u-del">Hapus akun</button>
+        </div>`}</td>`;
+      if (!self) {
+        tr.querySelector('.u-role').addEventListener('click', () => changeUserRole(u));
+        tr.querySelector('.u-del').addEventListener('click', () => deleteUser(u));
+      }
+      userTableBody.appendChild(tr);
+    });
+  }
+
+  async function changeUserRole(u) {
+    const toAdmin = u.role !== 'admin';
+    const r = await ask({
+      title: toAdmin ? 'Jadikan admin' : 'Jadikan pemain',
+      msg: toAdmin ? `"${u.username}" akan bisa mengelola kuis, soal, dan pengguna lain.` : `"${u.username}" tidak akan bisa lagi membuka halaman admin.`,
+      okText: toAdmin ? 'Jadikan admin' : 'Jadikan pemain'
+    });
+    if (!r) return;
+    try {
+      await api(`/api/admin/users/${u.id}/role`, 'PATCH', { role: toAdmin ? 'admin' : 'player' });
+      await loadUsers();
+      toast('Peran diubah.');
+    } catch (err) { toast(err.message, true); loadUsers(); }
+  }
+
+  async function deleteUser(u) {
+    const r = await ask({
+      title: 'Hapus akun',
+      msg: `Hapus akun "${u.username}"? Skor di papan peringkat, skor survival, koin, dan sesi login akun ini ikut terhapus. Tidak bisa dibatalkan.`,
+      okText: 'Hapus akun',
+      danger: true
+    });
+    if (!r) return;
+    try {
+      await api(`/api/admin/users/${u.id}`, 'DELETE');
+      await loadUsers();
+      toast('Akun dihapus.');
+    } catch (err) { toast(err.message, true); loadUsers(); }
+  }
+
   loadQuizzes();
+  loadUsers();
 });

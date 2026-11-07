@@ -154,5 +154,19 @@ bool AuthSchema::ensure() {
         }
         std::cout << "[Schema] Kolom questions.difficulty ditambahkan." << std::endl;
     }
+
+    // Kolom questions.image_url: path gambar soal hasil unggahan admin (NULL = tanpa gambar).
+    auto chk3 = db.prepare(
+        "SELECT COUNT(*) AS c FROM information_schema.columns "
+        "WHERE table_schema = DATABASE() AND table_name = 'questions' AND column_name = 'image_url'");
+    auto rows3 = chk3->executeQuery();
+    bool hasImage = !rows3.empty() && rows3[0].count("c") && rows3[0].at("c") != "0";
+    if (!hasImage) {
+        if (!db.executeRaw("ALTER TABLE questions ADD COLUMN image_url VARCHAR(80) NULL")) {
+            std::cerr << "[Schema] Gagal menambah kolom questions.image_url" << std::endl;
+            return false;
+        }
+        std::cout << "[Schema] Kolom questions.image_url ditambahkan." << std::endl;
+    }
     return true;
 }

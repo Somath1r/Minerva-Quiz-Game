@@ -12,7 +12,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const quizDescBox = document.getElementById('quizDescriptionBox');
   const playerNameInput = document.getElementById('playerNameInput');
   const btnStartGame = document.getElementById('btnStartGame');
-  const btnStartSurvival = document.getElementById('btnStartSurvival');
+  const modeSurvival = document.getElementById('modeSurvival');
+  const stepTema = document.getElementById('stepTema');
+  const countBox = document.getElementById('countBox');
+  let mode = 'classic';
+
+  // Survival memakai semua tema dan tanpa jumlah soal tetap, jadi langkah Tema dan Jumlah soal disembunyikan.
+  function setMode(next) {
+    mode = next;
+    const survival = mode === 'survival';
+    stepTema.hidden = survival;
+    countBox.hidden = survival;
+    btnStartGame.textContent = survival ? 'Mulai survival' : 'Mulai bermain';
+    document.querySelectorAll('.mv-step:not([hidden]) .mv-num').forEach((n, i) => { n.textContent = i + 1; });
+  }
+  document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener('change', () => setMode(r.value)));
 
   const FALLBACK_AVATAR = 'data:image/svg+xml,' + encodeURIComponent(
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='80'>🛡️</text></svg>"
@@ -27,17 +41,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ---------- Nama pemain otomatis dari akun (diisi navbar.js setelah cek login) ----------
   function applyUser(u) {
+    const noAccount = !u || !u.username || !!u.is_guest;   // belum masuk, atau tamu
+    modeSurvival.disabled = noAccount;
+    document.getElementById('modeHint').textContent = noAccount ? 'Survival hanya untuk pemain yang sudah masuk. Masuk atau daftar dulu untuk memainkannya.' : '';
     if (!u || !u.username) return;
     playerNameInput.value = u.username;
     playerNameInput.readOnly = true;
-    playerNameInput.title = 'Nama diambil dari akunmu';
+    playerNameInput.title = 'Nama pemain diambil dari nama akunmu';
     const hint = document.getElementById('nameHint');
-    btnStartSurvival.disabled = !!u.is_guest;
-    if (u.is_guest) document.getElementById('survivalHint').textContent = 'Mode Survival hanya untuk pemain yang sudah masuk. Masuk atau daftar dulu untuk memainkannya.';
     if (hint) {
       hint.textContent = u.is_guest
         ? 'Kamu bermain sebagai tamu. Skor tidak masuk leaderboard.'
-        : 'Nama diambil dari akunmu. Skor tersimpan di leaderboard.';
+        : 'Nama pemain diambil dari nama akunmu. Lalu skor akan tersimpan di leaderboard.';
     }
   }
 
@@ -90,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function renderCharacters() {
+    function renderCharacters() {
     characterListEl.innerHTML = '';
     characters.forEach((char, index) => {
       const card = document.createElement('div');
@@ -173,6 +188,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---------- 3. Tombol Mulai ----------
   btnStartGame.addEventListener('click', () => {
     const playerName = playerNameInput.value.trim();
+    if (mode === 'survival') {
+      if (!selectedCharacterId) {
+        alert('Silakan pilih salah satu karakter!');
+        return;
+      }
+      window.location.href = `game.html?mode=survival&charId=${selectedCharacterId}&name=${encodeURIComponent(playerName || 'Petualang')}`;
+      return;
+    }
     if (!playerName) {
       alert('Silakan masukkan nama petualang terlebih dahulu!');
       playerNameInput.focus();
@@ -189,15 +212,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const count = document.querySelector('input[name="qCount"]:checked')?.value || '10';
     window.location.href = `game.html?quizId=${quizId}&charId=${selectedCharacterId}&count=${count}&name=${encodeURIComponent(playerName)}`;
-  });
-
-  btnStartSurvival.addEventListener('click', () => {
-    const playerName = playerNameInput.value.trim();
-    if (!selectedCharacterId) {
-      alert('Silakan pilih salah satu karakter!');
-      return;
-    }
-    window.location.href = `game.html?mode=survival&charId=${selectedCharacterId}&name=${encodeURIComponent(playerName || 'Petualang')}`;
   });
 
   function escapeHtml(str) {

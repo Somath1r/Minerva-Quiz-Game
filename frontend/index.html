@@ -19,7 +19,6 @@
 
 <body>
 
-
   <div class="rain-scene" aria-hidden="true">
     <canvas class="rain-canvas"></canvas>
   </div>
@@ -30,14 +29,12 @@
 
     <section class="mv-hero">
       <div class="mv-hero-text">
-        <h1>Uji Pengetahuanmu.</h1>
-        <p>Pilih tema dan karaktermu, lalu jawab soalnya. Setiap jawaban salah mengurangi HP-mu, jadi jawablah dengan
-          benar.</p>
-        <a href="#mulai" class="mv-btn">Pilih tema</a>
+        <h1>Uji kebijaksanaanmu.</h1>
+        <p>Pilih mode dan karakter, lalu jawab soal. Setiap jawaban salah mengurangi HP-mu, jadi jawablah dengan teliti.</p>
+        <a href="#mulai" class="mv-btn">Pilih mode</a>
       </div>
       <div class="mv-hero-art">
-        <img id="mvOwl" class="mv-owl" src="assets/brand/owl-front.png" alt="Burung hantu Minerva bermahkota"
-          width="260" height="260" fetchpriority="high" hidden>
+        <img id="mvOwl" class="mv-owl" src="assets/brand/owl-front.png" alt="Burung hantu Minerva bermahkota" width="260" height="260" fetchpriority="high" hidden>
       </div>
     </section>
 
@@ -45,6 +42,33 @@
 
       <li class="mv-step">
         <span class="mv-num" aria-hidden="true">1</span>
+        <div class="mv-step-body">
+          <h2>Pilih mode</h2>
+          <p>Classic untuk satu tema, Survival untuk semua tema sekaligus.</p>
+          <div class="mode-grid" role="radiogroup" aria-label="Mode permainan">
+            <label class="mode-opt">
+              <input type="radio" name="mode" value="classic" checked>
+              <span class="mode-box">
+                <span class="mode-title">Classic</span>
+                <span class="mode-desc">Satu tema, 10 sampai 30 soal. Jawaban salah mengurangi HP. Skor masuk leaderboard Classic.</span>
+                <span class="char-type-badge">Tamu boleh main</span>
+              </span>
+            </label>
+            <label class="mode-opt">
+              <input type="radio" name="mode" value="survival" id="modeSurvival">
+              <span class="mode-box">
+                <span class="mode-title">Survival</span>
+                <span class="mode-desc">Soal dari semua tema, ronde demi ronde dengan damage yang makin besar. Poin yang kamu amankan jadi koin Toko.</span>
+                <span class="char-type-badge">Hanya untuk yang sudah punya akun</span>
+              </span>
+            </label>
+          </div>
+          <p id="modeHint" class="mv-hint"></p>
+        </div>
+      </li>
+
+      <li id="stepTema" class="mv-step">
+        <span class="mv-num" aria-hidden="true">2</span>
         <div class="mv-step-body">
           <h2>Pilih tema kuis</h2>
           <p>Tiap tema berisi soal yang berbeda.</p>
@@ -59,7 +83,7 @@
       </li>
 
       <li class="mv-step">
-        <span class="mv-num" aria-hidden="true">2</span>
+        <span class="mv-num" aria-hidden="true">3</span>
         <div class="mv-step-body">
           <h2>Pilih karakter</h2>
           <p>Tiap karakter punya cara bertahan yang berbeda. Tekan Detail untuk melihat kemampuannya.</p>
@@ -68,41 +92,6 @@
           </div>
         </div>
       </li>
-
-      <li class="mv-step">
-        <span class="mv-num" aria-hidden="true">3</span>
-        <div class="mv-step-body">
-          <h2>Mulai bermain</h2>
-          <p>Periksa namamu, lalu mulai.</p>
-          <div class="mv-card">
-            <label for="playerNameInput" class="mv-label">Nama pemain</label>
-            <input type="text" id="playerNameInput" class="mv-input" placeholder="Tulis namamu" maxlength="30"
-              autocomplete="nickname">
-            <p id="nameHint" class="mv-hint">Masuk ke akunmu agar skor tercatat di leaderboard.</p>
-            <fieldset class="mv-count">
-              <legend class="mv-label">Jumlah soal</legend>
-              <div class="mv-count-row">
-                <label class="mv-count-opt"><input type="radio" name="qCount" value="10" checked><span>10</span></label>
-                <label class="mv-count-opt"><input type="radio" name="qCount" value="15"><span>15</span></label>
-                <label class="mv-count-opt"><input type="radio" name="qCount" value="20"><span>20</span></label>
-                <label class="mv-count-opt"><input type="radio" name="qCount" value="30"><span>30</span></label>
-              </div>
-              <p class="mv-hint">Jawaban salah mengurangi HP, besarnya dibagi rata dari jumlah soal.</p>
-            </fieldset>
-
-            <button id="btnStartGame" type="button" class="mv-btn mv-btn--block" style="margin-top: 18px;">Mulai
-              bermain</button>
-            <button id="btnStartSurvival" type="button" class="btn-detail" style="margin-top: 14px;">Mode
-              Survival</button>
-            <p id="survivalHint" class="mv-hint">Survival: soal dari semua tema, ronde demi ronde dengan damage yang
-              makin besar. Tema dan jumlah soal di atas tidak dipakai. Hanya untuk akun.</p>
-          </div>
-        </div>
-      </li>
-
-    </ol>
-
-  </main>
 
   <div id="charModal" class="char-modal" hidden>
     <div class="char-modal-box" role="dialog" aria-modal="true" aria-labelledby="cmName">
@@ -125,8 +114,36 @@
     </div>
   </div>
 
-  <script src="js/rain-background.js" defer></script>
+      <li class="mv-step">
+        <span class="mv-num" aria-hidden="true">4</span>
+        <div class="mv-step-body">
+          <h2>Mulai bermain</h2>
+          <p>Periksa namamu, lalu mulai.</p>
+          <div class="mv-card">
+            <label for="playerNameInput" class="mv-label">Nama pemain</label>
+            <input type="text" id="playerNameInput" class="mv-input" placeholder="Tulis namamu" maxlength="30" autocomplete="nickname">
+            <p id="nameHint" class="mv-hint">Masuk ke akunmu agar skor tercatat di leaderboard.</p>
+            <fieldset id="countBox" class="mv-count">
+              <legend class="mv-label">Jumlah soal</legend>
+              <div class="mv-count-row">
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="10" checked><span>10</span></label>
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="15"><span>15</span></label>
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="20"><span>20</span></label>
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="30"><span>30</span></label>
+              </div>
+              <p class="mv-hint"></p>
+            </fieldset>
+            <button id="btnStartGame" type="button" class="mv-btn mv-btn--block" style="margin-top: 18px;">Mulai bermain</button>
+          </div>
+        </div>
+      </li>
+
+    </ol>
+
+  </main>
+
   <script src="js/navbar.js" defer></script>
+  <script src="js/rain-background.js" defer></script>
   <script src="js/app.js"></script>
   <script src="js/dropdown.js"></script>
   <script src="js/mascot.js"></script>

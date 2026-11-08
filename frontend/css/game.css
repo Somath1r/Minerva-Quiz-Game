@@ -55,8 +55,9 @@
 
 .character-stage { position: relative; z-index: 2; width: 190px; height: 198px; display: flex; align-items: flex-end; justify-content: center; }
 .character-sprite { width: 150px; height: 150px; object-fit: contain; }
-.character-sprite[src$=".png"] { width: auto; height: auto; image-rendering: pixelated; }
-.enemy-sprite { position: relative; z-index: 2; height: 162px; width: auto; image-rendering: pixelated; }
+.character-sprite[src$=".png"] { width: auto; height: auto; image-rendering: pixelated; zoom: .8333; }   /* knight 192 px jadi 160 px, sebanding dengan musuh */
+/* sprite imp digambar menghadap kanan; dibalik supaya menghadap karakter (scale terpisah dari transform animasi masuk) */
+.enemy-sprite { position: relative; z-index: 2; height: 162px; width: auto; image-rendering: pixelated; scale: -1 1; }
 
 /* batu dari ketapel musuh */
 .projectile {

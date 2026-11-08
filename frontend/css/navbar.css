@@ -138,7 +138,6 @@
 @media (prefers-reduced-motion: reduce) {
   .pxnav-btn, .pxnav-link::before, .pxnav-caret { transition: none; }
 }
-
 /* level dan kemajuan */
 .pxnav-lv { margin-bottom: 14px; }
 .pxnav-lv-title { display: block; font: 700 18px var(--pxn-font); color: var(--pxn-gold); }

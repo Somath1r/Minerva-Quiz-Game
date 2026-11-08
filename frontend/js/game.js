@@ -304,7 +304,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function throwStone() {
     const a = battleArena.getBoundingClientRect(), e = enemySprite.getBoundingClientRect(), c = characterSprite.getBoundingClientRect();
     const half = enemyProjectile.offsetWidth / 2;
-    const x0 = e.left - a.left + e.width * 0.08, y0 = e.top - a.top + e.height * 0.48;
+    const x0 = e.left - a.left + e.width * 0.14, y0 = e.top - a.top + e.height * 0.48;
     const x1 = c.left - a.left + c.width * 0.5, y1 = c.top - a.top + c.height * 0.45;
     const lift = Math.min(70, Math.abs(x0 - x1) * 0.18), N = 9, frames = [];
     const snap = (v) => Math.round(v / 3) * 3;

@@ -116,6 +116,14 @@ bool AuthSchema::ensure() {
         "  user_id INT NOT NULL PRIMARY KEY,"
         "  coins INT NOT NULL DEFAULT 0,"
         "  CONSTRAINT fk_wallet_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS user_items ("
+        "  user_id INT NOT NULL,"
+        "  item_id VARCHAR(20) NOT NULL,"
+        "  equipped TINYINT(1) NOT NULL DEFAULT 0,"
+        "  PRIMARY KEY (user_id, item_id),"
+        "  CONSTRAINT fk_items_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE"
         ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
     };
     

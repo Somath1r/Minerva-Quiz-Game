@@ -2,6 +2,9 @@
 #include <iostream>
 #include "../engine/RunEngine.h"
 #include "../engine/SurvivalEngine.h"
+#include "../engine/LevelRules.h"
+#include "../engine/ShopCatalog.h"
+#include "../repositories/ShopRepository.h"
 #include "../services/ImageStore.h"
 #include "../config.h"
 
@@ -499,58 +502,6 @@ namespace QuizGame
 
         res.set_content(responseJson.dump(2), "application/json"); });
 
-        // POST /api/submit -> Menerima seluruh jawaban pemain & dinilai di server
-        svr.Post("/api/submit", [&guard](const httplib::Request &req, httplib::Response &res)
-                 {
-        try {
-            nlohmann::json body = nlohmann::json::parse(req.body);
-            int quizId = body.value("quiz_id", 0);
-            int characterId = body.value("character_id", 1);
-            std::string mode = body.value("mode", "classic");
-
-            // Identitas dari sesi login (bukan dari kiriman klien)
-            auto user = guard.currentUser(req);
-
-            // Mode survival hanya untuk pemain terdaftar (tamu & tanpa sesi ditolak)
-            if (mode == "survival" && (!user || !user->canPlaySurvival())) {
-                AuthGuard::sendError(res, 403, "Mode Survival hanya untuk pemain yang sudah masuk.");
-                return;
-            }
-
-            std::string playerName;
-            int userId = 0;
-            if (user && user->canSubmitToLeaderboard()) {
-                playerName = user->getName();       // nama dari akun, tidak bisa dipalsukan
-                userId = user->getId();
-            } else if (user) {
-                playerName = user->getName();       // tamu: nama dari sesi tamu
-            } else {
-                // Tanpa sesi (kompatibel dengan frontend lama): nama dari kiriman, dibersihkan
-                playerName = AuthService::cleanGuestName(body.value("player_name", ""));
-                if (playerName.empty()) playerName = "Adventurer";
-            }
-
-            std::vector<UserAnswerInput> userAnswers;
-            if (body.contains("answers") && body["answers"].is_array()) {
-                for (const auto& ans : body["answers"]) {
-                    UserAnswerInput item;
-                    item.questionId = ans.value("question_id", 0);
-                    item.optionId = ans.value("option_id", 0);
-                    userAnswers.push_back(item);
-                }
-            }
-
-            // ABSTRAKSI: GameEngine memproses seluruh penilaian dan kalkulasi darah
-            GameEngine engine;
-            GameResult result = engine.submitAnswers(quizId, characterId, playerName, userAnswers, userId);
-
-            res.status = 200;
-            res.set_content(result.toJson().dump(2), "application/json");
-        } catch (const std::exception& e) {
-            res.status = 400;
-            res.set_content("{\"error\":\"Format request submit jawaban tidak valid.\"}", "application/json");
-        } });
-
         // -----------------------------------------------------------------
         // 5b. ENDPOINT PERMAINAN KLASIK (keadaan permainan dipegang server lewat RunEngine)
         // Pemilik permainan = hash token sesi login (tamu juga punya sesi).
@@ -720,8 +671,78 @@ namespace QuizGame
         int coins = user->canSubmitToLeaderboard() ? repo.coins(user->getId()) : 0;
         AuthGuard::sendJson(res, 200, nlohmann::json{{"coins", coins}}); });
 
-        // -----------------------------------------------------------------
-        // 6. ENDPOINT LEADERBOARD
+        // GET /api/profile -> koin, total poin, level, dan rank pemain yang sedang masuk (tamu: semua kosong)
+        svr.Get("/api/profile", [&guard](const httplib::Request &req, httplib::Response &res)
+                {
+        auto user = guard.requireLogin(req, res);
+        if (!user) return;
+        SurvivalRepository repo;
+        const bool real = user->canSubmitToLeaderboard();
+        const LevelInfo lv = LevelRules::forPoints(real ? repo.totalPoints(user->getId()) : 0);
+        AuthGuard::sendJson(res, 200, nlohmann::json{
+            {"coins", real ? repo.coins(user->getId()) : 0},
+            {"total_points", lv.totalPoints},
+            {"level", lv.level},
+            {"rank", lv.rank},
+            {"frame", real ? ShopRepository().equipped(user->getId()) : std::string(ShopCatalog::defaultId())},
+            {"points_into_level", lv.pointsIntoLevel},
+            {"points_for_next", lv.pointsForNext}
+        }); });
+
+    // ---- Toko bingkai avatar. Tamu boleh melihat, tetapi hanya akun yang login yang bisa membeli/memasang.
+    auto shopJson = [](int userId) {
+        ShopRepository shop;
+        const auto own = shop.owned(userId);
+        const std::string eq = shop.equipped(userId);
+        nlohmann::json items = nlohmann::json::array();
+        for (const auto& it : ShopCatalog::items())
+            items.push_back({{"id", it.id}, {"name", it.name}, {"description", it.description}, {"price", it.price},
+                             {"owned", own.count(it.id) > 0}, {"equipped", it.id == eq}});
+        return nlohmann::json{{"coins", SurvivalRepository().coins(userId)}, {"equipped", eq}, {"items", items}};
+    };
+
+    // GET /api/shop -> katalog + milik pemain + koin
+    svr.Get("/api/shop", [&guard, shopJson](const httplib::Request& req, httplib::Response& res) {
+        auto user = guard.requireLogin(req, res);
+        if (!user) return;
+        AuthGuard::sendJson(res, 200, shopJson(user->canSubmitToLeaderboard() ? user->getId() : 0));
+    });
+
+    // POST /api/shop/buy dan /api/shop/equip. Body: {"item_id"}. Balasan sukses = isi GET /api/shop yang baru.
+    auto shopAction = [&guard, shopJson](bool buy) {
+        return [&guard, shopJson, buy](const httplib::Request& req, httplib::Response& res) {
+            auto user = guard.requireLogin(req, res);
+            if (!user) return;
+            if (!user->canSubmitToLeaderboard()) {
+                AuthGuard::sendError(res, 403, "Toko hanya untuk pemain yang sudah masuk.");
+                return;
+            }
+            std::string itemId;
+            try { itemId = nlohmann::json::parse(req.body).value("item_id", ""); }
+            catch (const std::exception&) { AuthGuard::sendError(res, 400, "Format request tidak valid."); return; }
+            const ShopItem* item = ShopCatalog::find(itemId);
+            if (!item) { AuthGuard::sendError(res, 404, "Barang tidak ditemukan."); return; }
+
+            ShopRepository shop;
+            if (buy) {
+                switch (shop.buy(user->getId(), *item)) {
+                    case BuyResult::Bought: break;
+                    case BuyResult::AlreadyOwned: AuthGuard::sendError(res, 409, "Barang ini sudah kamu miliki."); return;
+                    case BuyResult::NoCoins: AuthGuard::sendError(res, 402, "Koinmu belum cukup."); return;
+                    case BuyResult::Error: AuthGuard::sendError(res, 500, "Gagal membeli barang."); return;
+                }
+            } else if (!shop.equip(user->getId(), item->id)) {
+                AuthGuard::sendError(res, 403, "Barang ini belum kamu miliki.");
+                return;
+            }
+            AuthGuard::sendJson(res, 200, shopJson(user->getId()));
+        };
+    };
+    svr.Post("/api/shop/buy", shopAction(true));
+    svr.Post("/api/shop/equip", shopAction(false));
+
+    // -----------------------------------------------------------------
+    // 6. ENDPOINT LEADERBOARD
         // -----------------------------------------------------------------
         // GET /api/leaderboard/:quizId -> Top 10 skor kuis
         svr.Get(R"(/api/leaderboard/(\d+))", [](const httplib::Request &req, httplib::Response &res)

@@ -162,6 +162,9 @@ set(CORE_SOURCES
     backend/engine/GameEngine.cpp
     backend/engine/QuestionSelector.cpp
     backend/engine/SurvivalRules.cpp
+    backend/engine/LevelRules.cpp
+    backend/engine/ShopCatalog.cpp
+    backend/repositories/ShopRepository.cpp
     backend/engine/RunEngine.cpp
     backend/repositories/SurvivalRepository.cpp
     backend/engine/SurvivalEngine.cpp
@@ -207,6 +210,10 @@ configure_target(selector_tests)
 add_executable(survival_rule_tests backend/test_survival_rules.cpp ${CORE_SOURCES})
 configure_target(survival_rule_tests)
 
+# Tes aturan level (tanpa database)
+add_executable(level_rule_tests backend/test_level_rules.cpp ${CORE_SOURCES})
+configure_target(level_rule_tests)
+
 # Tes mesin permainan (butuh MySQL, dilewati bila tidak aktif)
 add_executable(run_tests backend/test_runs.cpp ${CORE_SOURCES} ${AUTH_SOURCES})
 configure_target(run_tests)
@@ -221,5 +228,6 @@ add_test(NAME auth COMMAND auth_tests)
 add_test(NAME selector COMMAND selector_tests)
 add_test(NAME run COMMAND run_tests)
 add_test(NAME survival_rules COMMAND survival_rule_tests)
+add_test(NAME level_rules COMMAND level_rule_tests)
 add_test(NAME survival COMMAND survival_tests)
 add_test(NAME images COMMAND image_tests)

@@ -1,0 +1,74 @@
+/* BINGKAI AVATAR. Dipakai toko, navbar, dan leaderboard.
+   Ukuran: --u = satu "piksel" bingkai, --s = sisi avatar. Warna per bingkai lewat kelas .mv-fr--{id}. */
+.mv-fr {
+  --u: 4px; --s: 64px;
+  --r1: #5a7b82; --r2: #1d3338; --bg: #1d3338;
+  position: relative; display: inline-block; vertical-align: middle; flex-shrink: 0;
+}
+.mv-frame {
+  display: grid; padding: calc(var(--u) * 3); background: var(--bg);
+  box-shadow: inset 0 0 0 var(--u) var(--r1), inset 0 0 0 calc(var(--u) * 2) var(--r2);
+  clip-path: polygon(var(--u) 0, calc(100% - var(--u)) 0, calc(100% - var(--u)) var(--u), 100% var(--u),
+    100% calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u)) 100%,
+    var(--u) 100%, var(--u) calc(100% - var(--u)), 0 calc(100% - var(--u)), 0 var(--u), var(--u) var(--u));
+}
+.mv-frame-in {
+  display: grid; place-items: center; width: var(--s); height: var(--s);
+  background: #f4edd9; color: #1b1300; font: 700 calc(var(--s) * .55) / 1 var(--mv-head);
+}
+
+.mv-fr--kayu     { --r1: #5c3a18; --r2: #8a5a2b; --bg: #a9743a; }
+.mv-fr--perunggu { --r1: #7a4a24; --r2: #b0713a; --bg: #e3a867; }
+.mv-fr--perak    { --r1: #8fa3ab; --r2: #eef3f4; --bg: #c9d3d6; }
+.mv-fr--zamrud   { --r1: #0f5c44; --r2: #5ee0b0; --bg: #1f9d74; }
+.mv-fr--mahkota  { --r1: #b9830a; --r2: #fff1a8; --bg: #ffd23f; }
+
+/* mahkota pixel di atas bingkai Mahkota Minerva (11 x 5 piksel) */
+.mv-fr--mahkota::before {
+  content: ""; position: absolute; z-index: 1; left: 50%; top: calc(var(--u) * -4);
+  width: var(--u); height: var(--u); margin-left: calc(var(--u) * -5.5);
+  box-shadow:
+    calc(var(--u) * 0) calc(var(--u) * 0) 0 0 #ffd23f,
+    calc(var(--u) * 5) calc(var(--u) * 0) 0 0 #ffd23f,
+    calc(var(--u) * 10) calc(var(--u) * 0) 0 0 #ffd23f,
+    calc(var(--u) * 0) calc(var(--u) * 1) 0 0 #ffd23f,
+    calc(var(--u) * 1) calc(var(--u) * 1) 0 0 #ffd23f,
+    calc(var(--u) * 4) calc(var(--u) * 1) 0 0 #ffd23f,
+    calc(var(--u) * 5) calc(var(--u) * 1) 0 0 #ffd23f,
+    calc(var(--u) * 6) calc(var(--u) * 1) 0 0 #ffd23f,
+    calc(var(--u) * 9) calc(var(--u) * 1) 0 0 #ffd23f,
+    calc(var(--u) * 10) calc(var(--u) * 1) 0 0 #ffd23f,
+    calc(var(--u) * 0) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 1) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 2) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 3) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 4) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 5) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 6) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 7) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 8) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 9) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 10) calc(var(--u) * 2) 0 0 #ffd23f,
+    calc(var(--u) * 0) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 1) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 2) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 3) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 4) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 5) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 6) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 7) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 8) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 9) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 10) calc(var(--u) * 3) 0 0 #ffd23f,
+    calc(var(--u) * 0) calc(var(--u) * 4) 0 0 #b9830a,
+    calc(var(--u) * 1) calc(var(--u) * 4) 0 0 #b9830a,
+    calc(var(--u) * 2) calc(var(--u) * 4) 0 0 #b9830a,
+    calc(var(--u) * 3) calc(var(--u) * 4) 0 0 #b9830a,
+    calc(var(--u) * 4) calc(var(--u) * 4) 0 0 #b9830a,
+    calc(var(--u) * 5) calc(var(--u) * 4) 0 0 #b9830a,
+    calc(var(--u) * 6) calc(var(--u) * 4) 0 0 #b9830a,
+    calc(var(--u) * 7) calc(var(--u) * 4) 0 0 #b9830a,
+    calc(var(--u) * 8) calc(var(--u) * 4) 0 0 #b9830a,
+    calc(var(--u) * 9) calc(var(--u) * 4) 0 0 #b9830a,
+    calc(var(--u) * 10) calc(var(--u) * 4) 0 0 #b9830a;
+}

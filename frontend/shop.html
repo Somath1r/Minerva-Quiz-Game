@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Toko - Minerva</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;800&family=Pixelify+Sans:wght@500;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/minerva.css">
+  <link rel="stylesheet" href="css/frames.css">
+  <link rel="stylesheet" href="css/shop.css">
+  <link rel="stylesheet" href="css/navbar.css">
+  <link rel="icon" type="image/png" href="assets/brand/minerva-icon.png">
+</head>
+
+<body>
+
+  <div id="pxnav"></div>
+
+  <main class="mv-main sh-main">
+    <h1>Toko</h1>
+    <p class="sh-lead">Beli bingkai untuk avatarmu dengan koin dari mode Survival. Bingkai hanya mengubah tampilan, tidak memengaruhi permainan.</p>
+
+    <div class="mv-card sh-note" id="shNote" hidden></div>
+
+    <div class="sh-layout" id="shLayout" hidden>
+      <section class="sh-list" aria-labelledby="shListTitle">
+        <div class="sh-head">
+          <h2 id="shListTitle">Bingkai</h2>
+          <p class="sh-coins" aria-live="polite">
+            <span class="sh-coin" aria-hidden="true"></span>
+            <span><strong id="shCoins">0</strong> koin</span>
+          </p>
+        </div>
+        <p class="sh-hint" id="shHint"></p>
+        <ul class="sh-grid" id="shGrid" role="list"></ul>
+      </section>
+
+      <aside class="mv-card sh-preview" aria-labelledby="shName">
+        <div class="sh-stage" id="shStage"></div>
+        <div class="sh-info">
+          <h2 id="shName"></h2>
+          <p class="sh-desc" id="shDesc"></p>
+          <p class="sh-state" id="shState"></p>
+        </div>
+        <button type="button" class="mv-btn mv-btn--block sh-act" id="shAct"></button>
+        <p class="sh-msg" id="shMsg" role="status" aria-live="polite"></p>
+      </aside>
+    </div>
+  </main>
+
+  <script src="js/navbar.js" defer></script>
+  <script src="js/shop.js" defer></script>
+
+</body>
+
+</html>

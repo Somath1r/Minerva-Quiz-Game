@@ -152,6 +152,16 @@ bool SurvivalRepository::addCoins(int userId, int amount) {
     return stmt->execute();
 }
 
+long long SurvivalRepository::totalPoints(int userId) {
+    auto stmt = Database::getInstance().prepare(
+        "SELECT (SELECT COALESCE(SUM(score), 0) FROM game_sessions WHERE user_id = ?) + "
+        "(SELECT COALESCE(SUM(score), 0) FROM survival_scores WHERE user_id = ?) AS total");
+    stmt->bindInt(1, userId);
+    stmt->bindInt(2, userId);
+    auto rows = stmt->executeQuery();
+    return rows.empty() ? 0 : std::stoll(rows[0].at("total"));
+}
+
 int SurvivalRepository::coins(int userId) {
     auto stmt = Database::getInstance().prepare("SELECT coins FROM wallets WHERE user_id = ?");
     stmt->bindInt(1, userId);

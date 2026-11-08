@@ -7,6 +7,7 @@
   var LOGO_SRC = 'assets/brand/minerva-icon.png';
   var LINKS = [
     { label: 'Leaderboard', href: 'leaderboard.html' },
+    { label: 'Toko', href: 'shop.html' },
     { label: 'Kelola kuis', href: 'admin.html', adminOnly: true }
   ];
   var ROLE_LABEL = { admin: 'Admin', player: 'Pemain', guest: 'Tamu' };
@@ -100,6 +101,27 @@
     });
   }
 
+  // Gaya bingkai dimuat bersama navbar (sambil menunggu data akun), supaya tidak berkedip saat avatar muncul.
+  function loadFrameStyles() {
+    if (document.querySelector('link[href$="frames.css"]')) return;
+    var css = el('link');
+    css.rel = 'stylesheet';
+    css.href = 'css/frames.css';
+    document.head.appendChild(css);
+  }
+
+  // Avatar huruf awal. Bila pemain memasang bingkai dari toko, dibungkus bingkai (gaya dari css/frames.css).
+  function avatar(initial, frame, unit, side) {
+    if (!frame || frame === 'polos' || !/^[a-z]+$/.test(frame)) return el('span', 'pxnav-ava', initial);
+    var wrap = el('span', 'mv-fr mv-fr--' + frame);
+    wrap.style.setProperty('--u', unit + 'px');
+    wrap.style.setProperty('--s', side + 'px');
+    var box = el('span', 'mv-frame');
+    box.appendChild(el('span', 'mv-frame-in', initial));
+    wrap.appendChild(box);
+    return wrap;
+  }
+
   function renderActions(host, user) {
     var box = host.querySelector('.pxnav-actions');
     box.textContent = '';
@@ -134,25 +156,41 @@
     trigger.type = 'button';
     trigger.setAttribute('aria-haspopup', 'true');
     trigger.setAttribute('aria-expanded', 'false');
-    trigger.appendChild(el('span', 'pxnav-ava', initial));
+    trigger.appendChild(avatar(initial, user.frame, 2, 28));
     trigger.appendChild(el('span', 'pxnav-me-name', name));
     trigger.appendChild(el('span', 'pxnav-caret', '\u25BC'));
     wrap.appendChild(trigger);
 
     var pop = el('div', 'pxnav-pop');
     var head = el('div', 'pxnav-pop-head');
-    head.appendChild(el('span', 'pxnav-ava', initial));
+    head.appendChild(avatar(initial, user.frame, 3, 30));
     var who = el('div');
     who.appendChild(el('span', 'pxnav-pop-name', name));
     var roleText = ROLE_LABEL[role];
-    if (typeof user.level === 'number') roleText += ' \u00B7 Level ' + user.level;
     who.appendChild(el('span', 'pxnav-pop-role', roleText));
     head.appendChild(who);
     pop.appendChild(head);
 
+    if (typeof user.level === 'number' && user.pointsForNext > 0) {
+      var lv = el('div', 'pxnav-lv');
+      lv.appendChild(el('span', 'pxnav-lv-title', 'Level ' + user.level + ' \u00B7 ' + user.rank));
+      var bar = el('div', 'pxnav-lv-bar');
+      bar.setAttribute('role', 'progressbar');
+      bar.setAttribute('aria-label', 'Kemajuan menuju level ' + (user.level + 1));
+      bar.setAttribute('aria-valuemin', '0');
+      bar.setAttribute('aria-valuemax', String(user.pointsForNext));
+      bar.setAttribute('aria-valuenow', String(user.pointsIntoLevel));
+      var fill = el('div', 'pxnav-lv-fill');
+      fill.style.width = Math.min(100, Math.round(user.pointsIntoLevel * 100 / user.pointsForNext)) + '%';
+      bar.appendChild(fill);
+      lv.appendChild(bar);
+      lv.appendChild(el('span', 'pxnav-lv-note', user.pointsIntoLevel + ' / ' + user.pointsForNext + ' poin ke level ' + (user.level + 1)));
+      pop.appendChild(lv);
+    }
+
     var rows = [];
     if (typeof user.coins === 'number') rows.push(['Koin', user.coins]);
-    if (typeof user.xp === 'number') rows.push(['Skor total', user.xp]);
+    if (typeof user.xp === 'number') rows.push(['Total poin', user.xp]);
     if (rows.length) {
       var stats = el('ul', 'pxnav-stats');
       rows.forEach(function (r) {
@@ -186,18 +224,30 @@
     var host = document.getElementById('pxnav');
     if (!host) return;
     buildShell(host);
+    loadFrameStyles();
     renderLinks(host, null);
 
     var ready = fetch('/api/auth/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(function (res) { return res.ok ? res.json() : null; })
       .catch(function () { return null; })
       .then(function (user) {
-        // saldo koin dari dompet (tamu tidak punya dompet)
+        // koin, level, dan rank dari profil (tamu tidak punya profil)
         if (!user || user.role === 'guest') return user;
-        return fetch('/api/wallet', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        return fetch('/api/profile', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
           .then(function (res) { return res.ok ? res.json() : null; })
           .catch(function () { return null; })
-          .then(function (w) { if (w && typeof w.coins === 'number') user.coins = w.coins; return user; });
+          .then(function (p) {
+            if (p && typeof p.coins === 'number') {
+              user.coins = p.coins;
+              user.xp = p.total_points;
+              user.level = p.level;
+              user.rank = p.rank;
+              user.frame = p.frame;
+              user.pointsIntoLevel = p.points_into_level;
+              user.pointsForNext = p.points_for_next;
+            }
+            return user;
+          });
       })
       .then(function (user) {
         renderLinks(host, user);

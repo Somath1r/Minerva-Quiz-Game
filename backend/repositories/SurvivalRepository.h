@@ -53,6 +53,8 @@ public:
     std::vector<SurvivalScoreRow> topScores(int limit);
     bool addCoins(int userId, int amount);
     int coins(int userId);
+    // Total poin seumur hidup: skor klasik (game_sessions) + skor survival (survival_scores)
+    long long totalPoints(int userId);
 };
 
 #endif // SURVIVAL_REPOSITORY_H

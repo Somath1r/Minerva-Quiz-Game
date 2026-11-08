@@ -20,7 +20,10 @@
 .lb-table--survival .lb-rank { width: 72px; }
 .lb-rank { width: 96px; font: 700 20px var(--mv-head); color: var(--mv-mute); }
 .lb-rank.top { color: var(--mv-gold); }
-.lb-name { font-weight: 800; word-break: break-word; }
+.lb-name { font-weight: 800; }
+.lb-player { display: flex; align-items: center; gap: 10px; padding-top: 6px; }
+.lb-player .mv-fr { --u: 2px; --s: 22px; }
+.lb-pname { min-width: 0; word-break: break-word; }
 .lb-score { font: 700 19px var(--mv-head); color: var(--mv-gold); }
 .lb-hp-out { color: var(--mv-red); }
 .lb-time { font-size: 15px; color: var(--mv-mute); }
@@ -34,4 +37,6 @@
   .lb-table--survival td { padding: 10px 5px; }
   .lb-table--survival .lb-rank { width: auto; font-size: 18px; }
   .lb-table--survival .lb-score { font-size: 17px; }
+  .lb-player { gap: 6px; }
+  .lb-player .mv-fr { --s: 14px; }
 }

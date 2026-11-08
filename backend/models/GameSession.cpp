@@ -16,5 +16,6 @@ nlohmann::json GameSession::toJson() const {
     j["final_hp"] = finalHp_;
     j["score"] = score_;
     j["created_at"] = createdAt_;
+    j["frame"] = frame_;
     return j;
 }

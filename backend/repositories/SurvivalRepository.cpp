@@ -134,12 +134,13 @@ bool SurvivalRepository::saveScore(int userId, const std::string& playerName, in
 
 std::vector<SurvivalScoreRow> SurvivalRepository::topScores(int limit) {
     auto stmt = Database::getInstance().prepare(
-        "SELECT player_name, score, rounds_cleared FROM survival_scores "
-        "ORDER BY score DESC, rounds_cleared DESC, id ASC LIMIT ?");
+        "SELECT s.player_name, s.score, s.rounds_cleared, COALESCE(ui.item_id, 'polos') AS frame "
+        "FROM survival_scores s LEFT JOIN user_items ui ON ui.user_id = s.user_id AND ui.equipped = 1 "
+        "ORDER BY s.score DESC, s.rounds_cleared DESC, s.id ASC LIMIT ?");
     stmt->bindInt(1, limit);
     std::vector<SurvivalScoreRow> out;
     for (const auto& r : stmt->executeQuery())
-        out.push_back({r.at("player_name"), std::stoi(r.at("score")), std::stoi(r.at("rounds_cleared"))});
+        out.push_back({r.at("player_name"), std::stoi(r.at("score")), std::stoi(r.at("rounds_cleared")), r.at("frame")});
     return out;
 }
 

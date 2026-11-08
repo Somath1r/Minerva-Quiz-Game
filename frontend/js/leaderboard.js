@@ -32,6 +32,15 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/'/g, '&#039;');
   }
 
+  // Nama pemain dengan bingkai avatar yang sedang dipasangnya. id hanya huruf kecil, selain itu jatuh ke polos.
+  function playerCell(name, frame) {
+    const id = /^[a-z]+$/.test(frame || '') ? frame : 'polos';
+    const initial = escapeHtml(String(name || '?').trim().charAt(0).toUpperCase() || '?');
+    return `<span class="lb-player"><span class="mv-fr mv-fr--${id}" aria-hidden="true">` +
+      `<span class="mv-frame"><span class="mv-frame-in">${initial}</span></span></span>` +
+      `<span class="lb-pname">${escapeHtml(name)}</span></span>`;
+  }
+
   function message(text, isError) {
     body.innerHTML = `<tr><td colspan="${COLUMNS[mode].length}" class="lb-msg${isError ? ' is-error' : ''}">${escapeHtml(text)}</td></tr>`;
   }
@@ -101,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td class="lb-rank${idx < 3 ? ' top' : ''}">${idx + 1}</td>
-          <td class="lb-name">${escapeHtml(s.player_name)}</td>
+          <td class="lb-name">${playerCell(s.player_name, s.frame)}</td>
           <td>${escapeHtml(s.character_name || s.character_type || '-')}</td>
           <td class="lb-score">${escapeHtml(s.score)}</td>
           <td class="${s.final_hp > 0 ? '' : 'lb-hp-out'}">${escapeHtml(s.final_hp)} HP</td>
@@ -132,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td class="lb-rank${idx < 3 ? ' top' : ''}">${idx + 1}</td>
-          <td class="lb-name">${escapeHtml(s.player_name)}</td>
+          <td class="lb-name">${playerCell(s.player_name, s.frame)}</td>
           <td class="lb-score">${escapeHtml(s.score)}</td>
           <td>${escapeHtml(s.rounds_cleared)}</td>
         `;

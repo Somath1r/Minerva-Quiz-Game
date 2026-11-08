@@ -37,9 +37,10 @@ struct SurvivalScoreRow {
     std::string playerName;
     int score = 0;
     int roundsCleared = 0;
+    std::string frame = "polos";
 };
 
-class SurvivalRepository {
+class SurvivalRepository{
 public:
     bool create(SurvivalRow& run, const std::vector<int>& firstRoundIds);   // mengisi run.id
     std::optional<SurvivalRow> find(int id);

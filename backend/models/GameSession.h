@@ -22,6 +22,7 @@ private:
     int score_ = 0;
     int userId_ = 0;            // 0 = tamu (tidak masuk papan peringkat)
     std::string createdAt_;
+    std::string frame_ = "polos";   // bingkai avatar yang dipasang pemain (untuk papan peringkat)
 
 public:
     GameSession() = default;
@@ -55,6 +56,9 @@ public:
 
     int getUserId() const { return userId_; }
     void setUserId(int userId) { userId_ = userId; }
+
+    const std::string& getFrame() const { return frame_; }
+    void setFrame(const std::string& frame) { frame_ = frame; }
 
     const std::string& getCreatedAt() const { return createdAt_; }
     void setCreatedAt(const std::string& time) { createdAt_ = time; }

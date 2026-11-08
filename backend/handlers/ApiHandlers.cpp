@@ -599,7 +599,7 @@ namespace QuizGame
         SurvivalRepository repo;
         nlohmann::json arr = nlohmann::json::array();
         for (const auto& s : repo.topScores(10))
-            arr.push_back({{"player_name", s.playerName}, {"score", s.score}, {"rounds_cleared", s.roundsCleared}});
+            arr.push_back({{"player_name", s.playerName}, {"score", s.score}, {"rounds_cleared", s.roundsCleared}, {"frame", s.frame}});
         AuthGuard::sendJson(res, 200, arr); });
 
         // GET /api/survival/:id -> keadaan permainan (soal aktif, checkpoint, atau ringkasan)

@@ -171,7 +171,28 @@
     </div>
   </div>
 
-  <!-- Dialog serbaguna: konfirmasi, ubah teks, pilihan jawaban -->
+    <!-- Beri koin / poin ke pengguna -->
+  <div id="grantModal" class="ad-overlay" hidden>
+    <div class="ad-dialog" role="dialog" aria-modal="true" aria-labelledby="grantTitle">
+      <h2 id="grantTitle">Beri koin dan poin</h2>
+      <p class="ad-dlg-msg" id="grantInfo"></p>
+      <div class="ad-field">
+        <label for="grantCoins" class="mv-label">Koin</label>
+        <input type="number" id="grantCoins" class="mv-input" inputmode="numeric" step="1" min="-1000000" max="1000000" placeholder="0">
+      </div>
+      <div class="ad-field">
+        <label for="grantPoints" class="mv-label">Poin (menaikkan level)</label>
+        <input type="number" id="grantPoints" class="mv-input" inputmode="numeric" step="1" min="-1000000" max="1000000" placeholder="0">
+      </div>
+      <p class="ad-dlg-msg">Isi angka negatif untuk mengurangi. Koin dan total poin tidak turun di bawah 0.</p>
+      <p class="ad-err" id="grantErr" role="alert" hidden></p>
+      <div class="ad-actions">
+        <button type="button" id="btnSaveGrant" class="mv-btn">Tambahkan</button>
+        <button type="button" id="btnCancelGrant" class="btn-detail">Batal</button>
+      </div>
+    </div>
+  </div>
+  
   <div id="dlg" class="ad-overlay" hidden>
     <div class="ad-dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
       <h2 id="dlgTitle">Konfirmasi</h2>

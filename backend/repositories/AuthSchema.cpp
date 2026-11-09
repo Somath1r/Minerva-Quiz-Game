@@ -124,6 +124,13 @@ bool AuthSchema::ensure() {
         "  equipped TINYINT(1) NOT NULL DEFAULT 0,"
         "  PRIMARY KEY (user_id, item_id),"
         "  CONSTRAINT fk_items_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE"
+        ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        // Poin tambahan dari admin (untuk uji coba). Dijumlahkan ke total poin pemain.
+        "CREATE TABLE IF NOT EXISTS point_bonus ("
+        "  user_id INT NOT NULL PRIMARY KEY,"
+        "  points BIGINT NOT NULL DEFAULT 0,"
+        "  CONSTRAINT fk_bonus_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE"
         ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
     };
     

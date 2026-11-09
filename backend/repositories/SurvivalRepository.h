@@ -54,6 +54,8 @@ public:
     std::vector<SurvivalScoreRow> topScores(int limit);
     bool addCoins(int userId, int amount);
     int coins(int userId);
+    // Tambah (atau kurangi, nilai negatif) koin dan poin bonus. Koin tidak pernah di bawah 0.
+    bool grant(int userId, int coinsDelta, int pointsDelta);
     // Total poin seumur hidup: skor klasik (game_sessions) + skor survival (survival_scores)
     long long totalPoints(int userId);
 };

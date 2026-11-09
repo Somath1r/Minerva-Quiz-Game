@@ -155,12 +155,38 @@ bool SurvivalRepository::addCoins(int userId, int amount) {
 
 long long SurvivalRepository::totalPoints(int userId) {
     auto stmt = Database::getInstance().prepare(
-        "SELECT (SELECT COALESCE(SUM(score), 0) FROM game_sessions WHERE user_id = ?) + "
-        "(SELECT COALESCE(SUM(score), 0) FROM survival_scores WHERE user_id = ?) AS total");
+        "SELECT GREATEST(0, "
+        "(SELECT COALESCE(SUM(score), 0) FROM game_sessions WHERE user_id = ?) + "
+        "(SELECT COALESCE(SUM(score), 0) FROM survival_scores WHERE user_id = ?) + "
+        "(SELECT COALESCE(SUM(points), 0) FROM point_bonus WHERE user_id = ?)) AS total");
     stmt->bindInt(1, userId);
     stmt->bindInt(2, userId);
+    stmt->bindInt(3, userId);
     auto rows = stmt->executeQuery();
     return rows.empty() ? 0 : std::stoll(rows[0].at("total"));
+}
+
+bool SurvivalRepository::grant(int userId, int coinsDelta, int pointsDelta) {
+    auto& db = Database::getInstance();
+    if (coinsDelta != 0) {
+        auto stmt = db.prepare(
+            "INSERT INTO wallets (user_id, coins) VALUES (?, GREATEST(0, ?)) "
+            "ON DUPLICATE KEY UPDATE coins = LEAST(2000000000, GREATEST(0, coins + ?))");
+        stmt->bindInt(1, userId);
+        stmt->bindInt(2, coinsDelta);
+        stmt->bindInt(3, coinsDelta);
+        if (!stmt->execute()) return false;
+    }
+    if (pointsDelta != 0) {
+        auto stmt = db.prepare(
+            "INSERT INTO point_bonus (user_id, points) VALUES (?, ?) "
+            "ON DUPLICATE KEY UPDATE points = points + ?");
+        stmt->bindInt(1, userId);
+        stmt->bindInt(2, pointsDelta);
+        stmt->bindInt(3, pointsDelta);
+        if (!stmt->execute()) return false;
+    }
+    return true;
 }
 
 int SurvivalRepository::coins(int userId) {

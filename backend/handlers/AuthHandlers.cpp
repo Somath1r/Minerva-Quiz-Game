@@ -1,5 +1,8 @@
 #include "AuthHandlers.h"
 #include <string>
+#include "../engine/LevelRules.h"
+#include "../repositories/SurvivalRepository.h"
+#include "../repositories/UserRepository.h"
 
 namespace QuizGame {
 
@@ -151,6 +154,52 @@ void AuthHandlers::registerRoutes(httplib::Server& svr, AuthGuard& guard) {
             case DeleteUserStatus::Error: break;
         }
         AuthGuard::sendError(res, 500, "Gagal menghapus akun.");
+    });
+
+    // POST /api/admin/users/{id}/grant  Body: {"coins": int, "points": int} (boleh negatif, untuk uji coba)
+    svr.Post(R"(/api/admin/users/(\d+)/grant)", [&guard](const httplib::Request& req, httplib::Response& res) {
+        if (!guard.requireAdmin(req, res)) return;
+        nlohmann::json body;
+        if (!requireJson(req, res) || !parseBody(req, res, body)) return;
+
+        constexpr long long kMax = 1000000;
+        auto num = [&](const char* key, int& out) {
+            auto it = body.find(key);
+            if (it == body.end()) { out = 0; return true; }
+            if (!it->is_number_integer()) return false;
+            const long long v = it->get<long long>();
+            if (v < -kMax || v > kMax) return false;
+            out = static_cast<int>(v);
+            return true;
+        };
+        int coins = 0, points = 0;
+        if (!num("coins", coins) || !num("points", points)) {
+            AuthGuard::sendError(res, 400, "Koin dan poin harus bilangan bulat antara -1.000.000 dan 1.000.000.");
+            return;
+        }
+        if (coins == 0 && points == 0) {
+            AuthGuard::sendError(res, 400, "Isi koin atau poin (tidak boleh 0 semua).");
+            return;
+        }
+        int targetId = 0;
+        try { targetId = std::stoi(req.matches[1]); }
+        catch (...) { AuthGuard::sendError(res, 400, "ID pengguna tidak valid."); return; }
+
+        auto target = UserRepository().findById(targetId);
+        if (!target) { AuthGuard::sendError(res, 404, "Pengguna tidak ditemukan."); return; }
+
+        SurvivalRepository repo;
+        if (!repo.grant(targetId, coins, points)) {
+            AuthGuard::sendError(res, 500, "Gagal menambahkan poin.");
+            return;
+        }
+        const LevelInfo lv = LevelRules::forPoints(repo.totalPoints(targetId));
+        AuthGuard::sendJson(res, 200, nlohmann::json{
+            {"coins", repo.coins(targetId)},
+            {"total_points", lv.totalPoints},
+            {"level", lv.level},
+            {"rank", lv.rank}
+        });
     });
 }
 

@@ -569,10 +569,12 @@ document.addEventListener('DOMContentLoaded', () => {
         <td class="ad-title">${esc(u.username)}${self ? '<span class="ad-badge">kamu</span>' : ''}</td>
         <td class="ad-sub">${isAdmin ? 'Admin' : 'Pemain'}</td>
         <td class="ad-sub">${esc(u.created_at || '-')}</td>
-        <td>${self ? '<span class="ad-sub">Akun yang sedang dipakai</span>' : `<div class="ad-row-actions">
+        <td><div class="ad-row-actions">
+          <button type="button" class="btn-detail ad-small u-grant">Beri poin</button>${self ? '' : `
           <button type="button" class="btn-detail ad-small u-role">${isAdmin ? 'Jadikan pemain' : 'Jadikan admin'}</button>
-          <button type="button" class="btn-detail ad-small ad-danger u-del">Hapus akun</button>
-        </div>`}</td>`;
+          <button type="button" class="btn-detail ad-small ad-danger u-del">Hapus akun</button>`}
+        </div></td>`;
+      tr.querySelector('.u-grant').addEventListener('click', () => openGrant(u));
       if (!self) {
         tr.querySelector('.u-role').addEventListener('click', () => changeUserRole(u));
         tr.querySelector('.u-del').addEventListener('click', () => deleteUser(u));
@@ -580,6 +582,29 @@ document.addEventListener('DOMContentLoaded', () => {
       userTableBody.appendChild(tr);
     });
   }
+
+  /* ---------- beri koin / poin (untuk uji coba) ---------- */
+  let grantUser = null;
+  function openGrant(u) {
+    grantUser = u;
+    $('grantInfo').textContent = `Untuk akun "${u.username}"${u.id === myId ? ' (akunmu). Muat ulang halaman lain agar angka di navbar ikut berubah.' : '.'}`;
+    $('grantCoins').value = '';
+    $('grantPoints').value = '';
+    showErr('grantErr', '');
+    openOverlay($('grantModal'), $('grantCoins'));
+  }
+  $('btnCancelGrant').addEventListener('click', () => closeOverlay($('grantModal')));
+  $('btnSaveGrant').addEventListener('click', async () => {
+    const coins = Number($('grantCoins').value || 0);
+    const points = Number($('grantPoints').value || 0);
+    if (!Number.isInteger(coins) || !Number.isInteger(points)) return showErr('grantErr', 'Isi dengan bilangan bulat.');
+    if (!coins && !points) return showErr('grantErr', 'Isi koin atau poin.');
+    try {
+      const r = await (await api(`/api/admin/users/${grantUser.id}/grant`, 'POST', { coins, points })).json();
+      closeOverlay($('grantModal'));
+      toast(`${grantUser.username}: ${r.coins} koin, ${r.total_points} poin, level ${r.level} (${r.rank}).`);
+    } catch (err) { showErr('grantErr', err.message); }
+  });
 
   async function changeUserRole(u) {
     const toAdmin = u.role !== 'admin';

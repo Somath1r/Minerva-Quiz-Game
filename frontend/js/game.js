@@ -271,7 +271,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (d.finished) {
       await sleep(400);
       if (survival) showSurvivalResult(d.summary);
-      else showResult({ score: d.score, max_score: 100, final_hp: d.final_hp, details: review });
+      else showResult({ score: d.score, max_score: 100, final_hp: d.final_hp, details: review, coins_earned: d.coins_earned, saved: d.saved });
       return;
     }
     if (d.checkpoint) {
@@ -391,6 +391,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     resultModal.style.display = 'flex';
     statFinalScore.textContent = `${r.score} / ${r.max_score}`;
     statFinalHp.textContent = `${r.final_hp} HP`;
+    const reward = $('resultReward');
+    reward.textContent = r.saved
+      ? `+${r.score} poin untuk levelmu dan +${r.coins_earned} koin untuk Toko.`
+      : 'Kamu bermain sebagai tamu, jadi poin dan koin tidak tersimpan. Masuk dengan akun untuk mengumpulkannya.';
+    reward.hidden = false;
     const dead = r.final_hp <= 0;
     const hurt = !dead && r.final_hp <= HURT_HP_THRESHOLD;
 

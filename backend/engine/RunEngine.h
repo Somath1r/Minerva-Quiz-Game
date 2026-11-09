@@ -33,7 +33,8 @@ public:
     static long long systemNowMs();
     static int timeLimitSeconds(const std::string& difficulty);   // 20 / 30 / 45
     static constexpr long long kGraceMs = 2000;                   // toleransi jaringan
-    static constexpr int kMaxStartsPer10Min = 30;                 // batas permainan baru per sesi login
+    static constexpr int kClassicPointsPerCoin = 2;               // skor klasik dibagi ini = koin
+    static constexpr int kMaxStartsPer10Min = 30;                // batas permainan baru per sesi login
 
     explicit RunEngine(Clock clock = systemNowMs) : clock_(std::move(clock)) {}
 

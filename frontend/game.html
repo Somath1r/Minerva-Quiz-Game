@@ -64,7 +64,8 @@
       <h1 class="question-text" id="questionText">Memuat soal...</h1>
       <figure class="question-figure" id="questionFigure" hidden>
         <img id="questionImage" class="question-image" alt="Gambar untuk soal ini">
-        <figcaption class="question-figure-err" id="questionImageErr" hidden>Gambar gagal dimuat. Soal tetap bisa dijawab dari teksnya.</figcaption>
+        <figcaption class="question-figure-err" id="questionImageErr" hidden>Gambar gagal dimuat. Soal tetap bisa
+          dijawab dari teksnya.</figcaption>
       </figure>
       <div class="options-list" id="optionsList"></div>
       <p class="game-msg" id="gameMsg" role="alert" hidden></p>
@@ -80,6 +81,7 @@
         <img id="resultPose" class="result-character-pose" src="assets/sprites/owl-happy.png" alt="">
         <h2 class="result-banner" id="resultBanner">Hasil</h2>
         <p class="result-subtitle" id="resultSubtitle"></p>
+        <p class="result-subtitle" id="resultReward" hidden></p>
       </div>
       <div class="result-stats-grid">
         <div class="stat-box">
@@ -118,9 +120,18 @@
         <p class="result-subtitle" id="cpSubtitle"></p>
       </div>
       <div class="result-stats-grid">
-        <div class="stat-box"><div class="stat-label">Poin aman</div><div class="stat-val" id="cpBanked">0</div></div>
-        <div class="stat-box"><div class="stat-label">HP</div><div class="stat-val" id="cpHp">0</div></div>
-        <div class="stat-box"><div class="stat-label">Ronde berikutnya</div><div class="stat-val" id="cpNext">2</div></div>
+        <div class="stat-box">
+          <div class="stat-label">Poin aman</div>
+          <div class="stat-val" id="cpBanked">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">HP</div>
+          <div class="stat-val" id="cpHp">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Ronde berikutnya</div>
+          <div class="stat-val" id="cpNext">2</div>
+        </div>
       </div>
       <p class="result-subtitle cp-rule" id="cpRule"></p>
       <p class="game-msg is-error" id="cpMsg" role="alert" hidden></p>

@@ -3,6 +3,7 @@
 #include <chrono>
 #include "QuestionSelector.h"
 #include "RunLock.h"
+#include "../repositories/SurvivalRepository.h"
 
 long long RunEngine::systemNowMs()
 {
@@ -214,7 +215,15 @@ EngineReply RunEngine::answer(const std::string &ownerHash, int runId, int posit
                     sessionRepo_.saveSessionAnswer(session.getId(), a.questionId, a.optionId, a.correct);
             r.body["session_id"] = session.getId();
         }
+        // Pemain yang login mendapat koin dari skor klasik (tamu tidak punya dompet).
+        int coins = 0;
+        if (run.userId > 0 && score >= kClassicPointsPerCoin) {
+            coins = score / kClassicPointsPerCoin;
+            if (!SurvivalRepository().addCoins(run.userId, coins)) coins = 0;
+        }
         r.body["score"] = score;
+        r.body["coins_earned"] = coins;
+        r.body["saved"] = run.userId > 0;
         r.body["final_hp"] = run.hp;
     }
     else

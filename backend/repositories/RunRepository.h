@@ -41,7 +41,7 @@ struct RunAnswerRow {
 class RunRepository {
 public:
     bool create(RunRow& run, const std::vector<int>& questionIds);   // mengisi run.id
-        int recentCount(const std::string& ownerHash);           // permainan yang dimulai 10 menit terakhir
+    int recentCount(const std::string& ownerHash);                   // permainan yang dimulai 10 menit terakhir
     std::optional<RunRow> find(int id);
     std::vector<int> questionIds(int runId);                         // urut sesuai posisi
     bool saveProgress(const RunRow& run);

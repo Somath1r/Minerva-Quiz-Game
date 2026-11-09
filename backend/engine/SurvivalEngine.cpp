@@ -1,4 +1,5 @@
 #include "SurvivalEngine.h"
+#include "RunLock.h"
 #include <algorithm>
 
 SurvivalEngine::SurvivalEngine(Clock clock, PoolProvider pool)
@@ -80,7 +81,9 @@ std::optional<Question> SurvivalEngine::currentQuestion(const SurvivalRow& run) 
 }
 
 EngineReply SurvivalEngine::start(const std::string& ownerHash, int userId, const std::string& playerName,
-                                  int characterId, std::mt19937& rng) {
+    int characterId, std::mt19937& rng) {
+    if (repo_.recentCount(ownerHash) >= RunEngine::kMaxStartsPer10Min)
+        return fail(429, "Terlalu banyak permainan dimulai. Tunggu beberapa menit.");
     auto character = charRepo_.findById(characterId);
     if (!character) return fail(400, "Karakter tidak ditemukan.");
 
@@ -134,6 +137,7 @@ EngineReply SurvivalEngine::state(const std::string& ownerHash, int runId) {
 }
 
 EngineReply SurvivalEngine::answer(const std::string& ownerHash, int runId, int position, int optionId) {
+    std::lock_guard<std::mutex> lock(runLock(runId));
     auto found = repo_.find(runId);
     if (!found || found->ownerHash != ownerHash) return fail(404, "Permainan tidak ditemukan.");
     SurvivalRow run = *found;
@@ -213,6 +217,7 @@ EngineReply SurvivalEngine::answer(const std::string& ownerHash, int runId, int 
 }
 
 EngineReply SurvivalEngine::next(const std::string& ownerHash, int runId, std::mt19937& rng) {
+    std::lock_guard<std::mutex> lock(runLock(runId));
     auto found = repo_.find(runId);
     if (!found || found->ownerHash != ownerHash) return fail(404, "Permainan tidak ditemukan.");
     SurvivalRow run = *found;
@@ -243,6 +248,7 @@ EngineReply SurvivalEngine::next(const std::string& ownerHash, int runId, std::m
 }
 
 EngineReply SurvivalEngine::stop(const std::string& ownerHash, int runId) {
+    std::lock_guard<std::mutex> lock(runLock(runId));
     auto found = repo_.find(runId);
     if (!found || found->ownerHash != ownerHash) return fail(404, "Permainan tidak ditemukan.");
     SurvivalRow run = *found;

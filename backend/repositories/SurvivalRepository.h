@@ -44,6 +44,7 @@ class SurvivalRepository{
 public:
     bool create(SurvivalRow& run, const std::vector<int>& firstRoundIds);   // mengisi run.id
     std::optional<SurvivalRow> find(int id);
+    int recentCount(const std::string& ownerHash);   // permainan yang dimulai 10 menit terakhir
     std::vector<int> questionIds(int runId, int round);                     // urut sesuai posisi
     std::set<int> usedQuestionIds(int runId);                               // semua soal yang pernah keluar
     bool addRound(int runId, int round, const std::vector<int>& ids);

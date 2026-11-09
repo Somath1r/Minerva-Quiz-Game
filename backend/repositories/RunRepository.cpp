@@ -35,6 +35,14 @@ bool RunRepository::create(RunRow& run, const std::vector<int>& questionIds) {
     return true;
 }
 
+int RunRepository::recentCount(const std::string& ownerHash) {
+    auto stmt = Database::getInstance().prepare(
+        "SELECT COUNT(*) AS c FROM game_runs WHERE owner_hash = ? AND created_at > NOW() - INTERVAL 10 MINUTE");
+    stmt->bindString(1, ownerHash);
+    auto rows = stmt->executeQuery();
+    return rows.empty() ? 0 : std::stoi(rows[0].at("c"));
+}
+
 std::optional<RunRow> RunRepository::find(int id) {
     auto stmt = Database::getInstance().prepare(
         "SELECT id, owner_hash, user_id, player_name, quiz_id, character_id, total, hp, damage_per_wrong, "

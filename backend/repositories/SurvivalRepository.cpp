@@ -144,6 +144,14 @@ std::vector<SurvivalScoreRow> SurvivalRepository::topScores(int limit) {
     return out;
 }
 
+int SurvivalRepository::recentCount(const std::string& ownerHash) {
+    auto stmt = Database::getInstance().prepare(
+        "SELECT COUNT(*) AS c FROM survival_runs WHERE owner_hash = ? AND created_at > NOW() - INTERVAL 10 MINUTE");
+    stmt->bindString(1, ownerHash);
+    auto rows = stmt->executeQuery();
+    return rows.empty() ? 0 : std::stoi(rows[0].at("c"));
+}
+
 bool SurvivalRepository::addCoins(int userId, int amount) {
     auto stmt = Database::getInstance().prepare(
         "INSERT INTO wallets (user_id, coins) VALUES (?, ?) ON DUPLICATE KEY UPDATE coins = coins + ?");

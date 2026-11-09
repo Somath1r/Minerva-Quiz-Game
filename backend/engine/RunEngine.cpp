@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <chrono>
 #include "QuestionSelector.h"
+#include "RunLock.h"
 
 long long RunEngine::systemNowMs()
 {
@@ -58,7 +59,9 @@ nlohmann::json RunEngine::questionView(const RunRow &run, const Question &q) con
 
 EngineReply RunEngine::start(const std::string &ownerHash, int userId, const std::string &playerName,
                              int quizId, int characterId, int count, std::mt19937 &rng)
-{
+{   
+    if (runRepo_.recentCount(ownerHash) >= kMaxStartsPer10Min) 
+        return fail(429, "Terlalu banyak permainan dimulai. Tunggu beberapa menit.");
     if (!QuestionSelector::isAllowedCount(count))
         return fail(400, "Jumlah soal harus 10, 15, 20, atau 30.");
     if (!quizRepo_.findById(quizId))
@@ -122,6 +125,7 @@ EngineReply RunEngine::state(const std::string &ownerHash, int runId)
 
 EngineReply RunEngine::answer(const std::string &ownerHash, int runId, int position, int optionId)
 {
+    std::lock_guard<std::mutex> lock(runLock(runId));
     auto found = runRepo_.find(runId);
     if (!found || found->ownerHash != ownerHash)
         return fail(404, "Permainan tidak ditemukan.");

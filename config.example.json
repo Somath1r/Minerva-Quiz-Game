@@ -3,7 +3,7 @@
     "host": "127.0.0.1",
     "port": 3307,
     "user": "root",
-    "password": "",
+    "password": "GANTI_DENGAN_PASSWORD_MYSQL_ANDA",
     "database": "quiz_game"
   },
   "game": {

@@ -48,6 +48,7 @@ tmp/
 # =========================
 .idea/
 .vscode/
+.cursor/
 
 # =========================
 # OS
@@ -67,3 +68,5 @@ cmake-build-*/
 # Local configuration
 /config.json
 /quiz_client.cnf
+mcp.json
+asset_mentah/

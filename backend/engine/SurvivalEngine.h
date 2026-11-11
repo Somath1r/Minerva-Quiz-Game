@@ -31,10 +31,13 @@ public:
     EngineReply answer(const std::string& ownerHash, int runId, int position, int optionId);
     EngineReply next(const std::string& ownerHash, int runId, std::mt19937& rng);   // dari checkpoint ke ronde berikutnya
     EngineReply stop(const std::string& ownerHash, int runId);                      // berhenti di checkpoint
+    void setDodgeRoll(std::function<int()> roll) { roll_ = std::move(roll); }       // Undian peluang menghindar (0..99). Tes menyuntikkan nilai tetap.
 
 private:
-    nlohmann::json questionView(const SurvivalRow& run, const Question& q) const;
-    nlohmann::json checkpointView(const SurvivalRow& run, int heal) const;
+    struct Skill { int damagePct = 100, pointsPct = 100, dodgePct = 0; };
+    Skill skillOf(int characterId);   // skill pasif karakter (polimorfisme)
+    nlohmann::json questionView(const SurvivalRow& run, const Question& q);
+    nlohmann::json checkpointView(const SurvivalRow& run, int heal);
     nlohmann::json summary(const SurvivalRow& run, int coinsEarned) const;
     int finish(SurvivalRow& run, const std::string& reason);   // simpan skor + koin, mengembalikan koin yang didapat
     std::optional<Question> currentQuestion(const SurvivalRow& run);
@@ -45,6 +48,7 @@ private:
     CharacterRepository charRepo_;
     QuestionRepository questionRepo_;
     SurvivalRepository repo_;
+    std::function<int()> roll_;
 };
 
 #endif // SURVIVAL_ENGINE_H

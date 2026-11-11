@@ -62,6 +62,11 @@ public:
     virtual std::string getHitAnimation() const = 0;
     virtual std::string getSpecialTrait() const = 0;
 
+    // POLIMORFISME: skill pasif (hanya dipakai mode survival). Nilai bawaan = tanpa efek.
+    virtual int damagePercent() const { return 100; }   // % damage yang diterima
+    virtual int pointsPercent() const { return 100; }   // % poin per jawaban benar
+    virtual int dodgePercent() const { return 0; }      // peluang (%) menghindari damage
+
     // Implementasi ISerializable
     nlohmann::json toJson() const override;
 };

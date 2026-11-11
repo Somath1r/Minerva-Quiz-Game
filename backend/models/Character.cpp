@@ -32,5 +32,6 @@ nlohmann::json Character::toJson() const {
     j["sprite_win"] = spriteWin_;
     j["hp"] = hp_;
     j["special_trait"] = getSpecialTrait();
+    j["skill"] = {{"damage_percent", damagePercent()}, {"points_percent", pointsPercent()}, {"dodge_percent", dodgePercent()}};
     return j;
 }

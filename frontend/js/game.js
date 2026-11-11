@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let runId = parseInt(params.get('run'), 10) || 0;   // ada setelah mulai, supaya refresh melanjutkan
   const survival = params.get('mode') === 'survival';
   const base = survival ? '/api/survival' : '/api/runs';
-  let maxHp = 100, pouch = 0, banked = 0;              // pouch = poin ronde ini, banked = poin yang sudah aman
+  let maxHp = 100, pouch = 0, banked = 0;      // pouch = poin ronde ini, banked = poin ronde yang sudah selesai (baru jadi koin bila berhenti di checkpoint)
 
   let character = null;
   let current = null;          // soal yang sedang tampil
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     current = q;
     busy = false;
     questionIndexBadge.textContent = survival ? `Ronde ${q.round}, soal ${q.position} dari ${q.total}` : `Soal ${q.position} dari ${q.total}`;
-    progressPill.textContent = survival ? `Poin aman ${banked}, kantong ${pouch}` : `${q.position - 1} dari ${q.total} terjawab`;
+    progressPill.textContent = survival ? `Poin terkumpul ${banked}, ronde ini ${pouch}` : `${q.position - 1} dari ${q.total} terjawab`;
     questionText.textContent = q.question_text;
     showQuestionImage(q.image_url);
     say('');
@@ -463,8 +463,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('cpBanked').textContent = cp.banked_points;
     $('cpHp').textContent = `${cp.hp} / ${cp.max_hp}`;
     $('cpNext').textContent = cp.next_round;
-    $('cpRule').textContent = `Ronde ${cp.next_round}: damage dasar ${cp.next_damage_per_wrong} per jawaban salah, ${cp.next_points_per_correct} poin per jawaban benar. ` +
-      'Kalau kalah, poin ronde itu hangus. Poin aman tetap tersimpan.';
+    $('cpRule').textContent = `Ronde ${cp.next_round}: damage ${cp.next_damage_per_wrong} per jawaban salah, ${cp.next_points_per_correct} poin per jawaban benar. ` +
+      'Kalau kalah, semua poin hangus. Tekan Berhenti untuk menyimpan poin sebagai koin.';
     btnCpContinue.textContent = `Lanjut ke ronde ${cp.next_round}`;
     btnCpStop.textContent = `Berhenti dan simpan ${cp.banked_points} poin`;
     btnCpContinue.disabled = false;
@@ -509,9 +509,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     resultBanner.className = `result-banner ${dead ? 'defeat' : 'victory'}`;
     resultPose.src = dead ? 'assets/sprites/owl-sad.png' : 'assets/sprites/owl-happy.png';
     if (dead) {
-      resultSubtitle.textContent = s.score > 0
-        ? `Kamu kalah di ronde ${s.rounds_cleared + 1}. Poin ronde itu hangus, ${s.score} poin dari ronde sebelumnya tetap tersimpan.`
-        : 'Kamu kalah di ronde pertama, jadi belum ada poin yang tersimpan.';
+      resultSubtitle.textContent = s.lost_points > 0
+        ? `Kamu kalah di ronde ${s.rounds_cleared + 1}. ${s.lost_points} poin hangus dan tidak ada koin yang didapat. Berhenti di checkpoint untuk menyimpan poin.`
+        : 'Kamu kalah, jadi tidak ada poin yang tersimpan.';
     } else {
       resultSubtitle.textContent = `${s.rounds_cleared} ronde selesai dengan ${s.score} poin.`;
     }

@@ -28,7 +28,8 @@ public:
     static constexpr int kBasePoints = 10;
 
     static RoundQuota quota(int round);              // ronde 1: 6/4/0, ronde 2: 4/4/2, ronde 3: 2/4/4, ronde 4+: 0/5/5
-    static int damageForRound(int round);            // 10, 12, 14, ... maksimal 20
+    static int scaled(int base, int percent) { return (base * percent + 50) / 100; }   // pembulatan ke bilangan bulat terdekat
+    static int damageForRound(int round);          // 10, 12, 14, ... maksimal 20
     static int pointsPerCorrect(int round);          // 10 x ronde
     static int healAmount(int hp, int maxHp);        // pulih 20, tidak melebihi HP maksimal
 

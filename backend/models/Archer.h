@@ -21,6 +21,9 @@ public:
 
     // POLIMORFISME: Deskripsi trait khusus Archer
     std::string getSpecialTrait() const override;
+
+    // Skill pasif survival
+    int dodgePercent() const override { return 20; }
 };
 
 #endif // ARCHER_H

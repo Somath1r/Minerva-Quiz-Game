@@ -21,6 +21,10 @@ public:
 
     // POLIMORFISME: Deskripsi trait khusus Mage
     std::string getSpecialTrait() const override;
+
+    // Skill pasif survival
+    int damagePercent() const override { return 125; }
+    int pointsPercent() const override { return 125; }
 };
 
 #endif // MAGE_H

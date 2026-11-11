@@ -21,6 +21,9 @@ public:
 
     // POLIMORFISME: Deskripsi trait khusus Knight
     std::string getSpecialTrait() const override;
+
+    // Skill pasif survival
+    int damagePercent() const override { return 75; }
 };
 
 #endif // KNIGHT_H

@@ -1,143 +1,61 @@
-# 🎮 Arcade Quiz Game - Web Application (C++17 OOP Backend)
+# Minerva Quiz Game
 
-Aplikasi Web "Quiz Game" bergaya Arcade Retro lengkap dengan **Backend C++17** (berbasis REST API), database **MySQL / MariaDB dari XAMPP**, dan antarmuka **Frontend Vanilla (HTML5, CSS3, JavaScript murni tanpa framework)**. Backend C++ juga bertindak sebagai web server mandiri yang melayani seluruh file statis frontend di `http://localhost:8080`.
+Game kuis berbasis web bertema burung hantu bermahkota dengan gaya pixel retro (teal gelap dan emas). Pemain memilih karakter, menjawab soal melawan waktu, lalu mengumpulkan poin, level, dan koin untuk dibelanjakan di toko. Backend ditulis dengan C++17, frontend dengan HTML, CSS, dan JavaScript tanpa framework.
 
-Proyek ini dibangun untuk memenuhi tugas besar mata kuliah **Praktikum Pemrograman Berorientasi Objek (PBO)** dengan penerapan 6 pilar OOP murni: Class/Object, Enkapsulasi, Pewarisan, Polimorfisme, Abstraksi, dan Interface.
+Proyek ini dibuat untuk praktikum Pemrograman Berorientasi Objek.
 
----
+## Fitur
 
-## 🌟 Fitur Utama
+- Mode Klasik: pilih kuis dan jumlah soal (10, 15, 20, atau 30), jawab sebelum waktu habis.
+- Mode Survival: ronde demi ronde (10 soal per ronde) dari semua kuis, dengan checkpoint.
+- Tiga karakter (Knight, Archer, Mage) dengan animasi dan skill pasif di mode survival.
+- Level dan rank dari poin, papan peringkat untuk mode Klasik dan Survival.
+- Toko bingkai avatar yang dibeli dengan koin.
+- Soal bergambar, termasuk tebak bendera.
+- Akun: daftar, masuk, atau main sebagai tamu.
+- Panel admin: kelola kuis dan soal, kelola pengguna dan peran, beri koin dan poin ke akun untuk pengujian.
 
-1. **Kelola Kuis (Admin Dashboard - `admin.html`)**:
-   - CRUD Kuis (Tambah, Edit, Hapus Kuis).
-   - CRUD Pertanyaan (Tambah, Edit, Hapus Soal).
-   - CRUD Pilihan Jawaban (Minimal 2, Maksimal 5 pilihan per soal dengan tepat 1 kunci jawaban benar).
-   - Validasi ketat di sisi frontend dan backend C++.
-2. **Pemilihan Karakter & RPG Stats (`index.html`)**:
-   - Pilihan 3 kelas karakter: **Knight Valerius**, **Archer Lyanna**, **Mage Zephyr**.
-   - Input nama petualang dan pemilihan kuis.
-3. **Gameplay & Pertarungan Interaktif (`game.html`)**:
-   - Pemain mulai dengan **100 HP** (Health Points) dengan animasi bar darah di atas karakter.
-   - Soal ditampilkan satu per satu dengan navigasi Sebelumnya/Berikutnya dan indikator progres.
-   - **Anti-Cheat**: Selama bermain, frontend **tidak menerima field `is_correct`**. Seluruh jawaban dinilai secara aman di server C++.
-   - Aturan Darah: Tiap jawaban salah mengurangi HP sebesar **100 ÷ jumlah soal** (dibulatkan ke atas). Contoh: 1 soal = 100 HP (langsung kalah), 4 soal = 25 HP, 5 soal = 20 HP. Berlaku sama untuk semua karakter.
-4. **Animasi Replay Hasil Dramatis**:
-   - Replay berurutan per butir soal dengan jeda waktu.
-   - Jawaban benar: Karakter melompat/bersorak, muncul teks centang hijau melayang, HP aman.
-   - Jawaban salah: Proyektil musuh meluncur ke karakter, karakter bergetar dan flash merah dengan animasi unik per kelas, angka floating damage muncul, dan bar darah berkurang secara halus.
-   - Jika HP mencapai 0: Animasi karakter tumbang (KO) dan layar **GAME OVER**. Jika HP > 0: Animasi **VICTORY**.
-5. **Review Hasil & Pembahasan**:
-   - Skor akhir dan sisa HP.
-   - Pembahasan detail butir soal yang salah (menampilkan jawaban pemain vs kunci jawaban yang benar).
-   - Ringkasan butir soal yang dijawab benar.
-6. **Papan Peringkat (Leaderboard Top 10)**:
-   - Setiap sesi permainan tersimpan otomatis ke database.
-   - Menampilkan 10 skor tertinggi per kuis beserta nama pemain, kelas karakter, skor, sisa HP, dan tanggal.
+## Teknologi
 
----
+| Bagian | Yang dipakai |
+|---|---|
+| Backend | C++17, cpp-httplib, nlohmann/json |
+| Database | MariaDB atau MySQL (XAMPP) |
+| Keamanan | libsodium (hash password Argon2id), token sesi di cookie HttpOnly |
+| Frontend | HTML, CSS, JavaScript |
+| Build | CMake dan Ninja di MSYS2 UCRT64 |
 
-## 📂 Struktur Proyek
+## Cara menjalankan
 
-```text
-Projek Quiz/
-├── CMakeLists.txt              # Konfigurasi Build CMake C++17
-├── config.json                 # File konfigurasi database & game
-├── README.md                   # Petunjuk instalasi & penggunaan
-├── database/
-│   ├── schema.sql              # DDL struktur tabel (Foreign Key Cascade & Prepared Statements)
-│   └── seed.sql                # Data awal 3 karakter & 1 kuis contoh (5 soal konsep OOP)
-├── docs/
-│   └── OOP.md                  # Dokumentasi 6 konsep OOP & Diagram Kelas (Mermaid) untuk dosen
-├── backend/
-│   ├── main.cpp                # Entry point server HTTP REST API
-│   ├── config.h                # Singleton Config Manager
-│   ├── db.h / db.cpp           # Abstraksi Database & Prepared Statement (MySQL / Standalone)
-│   ├── test_suite.cpp          # Automated unit test verifikasi logika OOP & kalkulasi HP
-│   ├── include/
-│   │   ├── httplib.h           # Library REST Server C++ (cpp-httplib)
-│   │   └── nlohmann/json.hpp   # Library JSON C++ (nlohmann/json)
-│   ├── interfaces/
-│   │   ├── ISerializable.h     # Interface serialisasi JSON
-│   │   └── IRepository.h       # Generic Template Interface Repository (CRUD)
-│   ├── models/
-│   │   ├── Entity.h            # Base abstract class entitas (id)
-│   │   ├── Quiz.h / .cpp       # Model Kuis
-│   │   ├── Question.h / .cpp   # Model Pertanyaan
-│   │   ├── Option.h / .cpp     # Model Pilihan Jawaban (Enkapsulasi anti-cheat)
-│   │   ├── Character.h / .cpp  # Base class karakter (Polimorfisme takeDamage)
-│   │   ├── Knight.h / .cpp     # Subclass Knight (animasi blok perisai)
-│   │   ├── Archer.h / .cpp     # Subclass Archer (animasi terpental)
-│   │   ├── Mage.h / .cpp       # Subclass Mage (animasi penghalang sihir pecah)
-│   │   ├── CharacterFactory.h  # Factory pattern pembuatan smart pointer Character
-│   │   └── GameSession.h       # Model riwayat sesi permainan
-│   ├── repositories/           # Implementasi pola Repository
-│   │   ├── QuizRepository.h / .cpp
-│   │   ├── QuestionRepository.h / .cpp
-│   │   ├── OptionRepository.h / .cpp
-│   │   ├── CharacterRepository.h / .cpp
-│   │   └── SessionRepository.h / .cpp
-│   ├── engine/
-│   │   └── GameEngine.h / .cpp # Abstraksi penilaian kuis di server
-│   └── handlers/
-│       └── ApiHandlers.h / .cpp# Routing endpoint REST API
-└── frontend/
-    ├── index.html              # Halaman Beranda (Pilih Karakter, Nama, Kuis, Leaderboard)
-    ├── admin.html              # Dashboard Admin (Kelola Kuis, Soal, dan Opsi)
-    ├── game.html               # Halaman Gameplay & Arena Replay Animasi
-    ├── css/
-    │   └── style.css           # Tema Retro Arcade Neon & Responsive Design
-    ├── js/
-    │   ├── app.js              # Interaksi halaman utama
-    │   ├── admin.js            # Interaksi Admin CRUD
-    │   └── game.js             # State machine gameplay & animasi replay berurutan
-    └── assets/characters/      # Placeholder Sprite SVG Karakter (Idle, Hit, Win)
-        ├── knight_idle.svg, knight_hit.svg, knight_win.svg
-        ├── archer_idle.svg, archer_hit.svg, archer_win.svg
-        └── mage_idle.svg, mage_hit.svg, mage_win.svg
+Langkah ini untuk Windows dengan MSYS2 dan XAMPP.
+
+### 1. Siapkan alat
+
+Di terminal MSYS2 UCRT64:
+
+```
+pacman -S mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-libsodium
 ```
 
----
+### 2. Siapkan database
 
-## 🛠️ Langkah Instalasi & Menjalankan dari Nol
+1. Jalankan MySQL di XAMPP.
+2. Buat database bernama `quiz_game`.
+3. Impor `database/schema.sql`, lalu `database/seed.sql` (lewat phpMyAdmin atau klien MySQL).
 
-### Prasyarat Sistem
-- **Sistem Operasi**: Windows 10/11 (atau Linux/macOS).
-- **XAMPP**: Untuk menjalankan MySQL/MariaDB & phpMyAdmin.
-- **C++ Compiler**: GCC (MinGW-w64) C++17 atau MSVC (Visual Studio 2019/2022).
-- **CMake**: Versi 3.15 atau yang lebih baru.
+Tabel tambahan untuk akun, sesi, dompet koin, dan skor survival dibuat otomatis saat server pertama kali berjalan.
 
----
+### 3. Atur konfigurasi
 
-### Langkah 1: Persiapan Database XAMPP
-1. Buka aplikasi **XAMPP Control Panel**.
-2. Klik tombol **Start** pada modul **Apache** dan **MySQL**.
-3. Buka browser dan akses **phpMyAdmin** di alamat: `http://localhost/phpmyadmin/`.
-4. Buat database baru bernama `quiz_game`:
-   - Klik tab **Databases / Basis Data**.
-   - Masukkan nama `quiz_game` lalu klik **Create**.
-5. Import tabel dan data awal:
-   - Pilih database `quiz_game` di panel sebelah kiri.
-   - Klik tab **Import**.
-   - Pilih file `database/schema.sql` lalu klik **Go / Kirim**.
-   - Ulangi langkah import untuk file `database/seed.sql` untuk mengisi data karakter dan contoh soal OOP.
+Salin `config.example.json` menjadi `config.json`, lalu isi password dan port MySQL sesuai komputermu.
 
-*(Alternatif via Command Prompt/Terminal):*
-```powershell
-C:\xampp\mysql\bin\mysql.exe -u root < database/schema.sql
-C:\xampp\mysql\bin\mysql.exe -u root < database/seed.sql
 ```
-
----
-
-### Langkah 2: Konfigurasi Kredensial Database
-Pengaturan database tersimpan di file `config.json` pada root proyek:
-```json
 {
   "database": {
     "host": "127.0.0.1",
-    "port": 3306,
+    "port": 3307,
     "user": "root",
-    "password": "",
+    "password": "GANTI_DENGAN_PASSWORD_MYSQL_ANDA",
     "database": "quiz_game"
   },
   "game": {
@@ -148,114 +66,114 @@ Pengaturan database tersimpan di file `config.json` pada root proyek:
   }
 }
 ```
-*Catatan: Jika Anda menggunakan password pada MySQL XAMPP Anda, cukup ubah nilai `"password"` di file `config.json` ini.*
 
----
+Catatan: port bawaan XAMPP biasanya 3306. Samakan dengan port MySQL di komputermu. `config.json` tidak ikut ke GitHub karena berisi password.
 
-### Langkah 3: Build Backend C++ dengan CMake
+### 4. Build
 
-Buka terminal (PowerShell atau Command Prompt) di folder proyek:
-
-1. Buat folder build dan jalankan konfigurasi CMake:
-```powershell
-cmake -B build
 ```
-
-*(Jika Anda menggunakan MinGW / Ninja):*
-```powershell
-cmake -B build -G "Ninja"
-```
-
-2. Lakukan kompilasi program:
-```powershell
+cmake -B build -G Ninja
 cmake --build build
 ```
 
-Setelah proses kompilasi selesai, file binary yang dihasilkan berada di:
-- `build/quiz_server.exe` (Aplikasi Server Utama)
-- `build/test_suite.exe` (Suite Pengujian Otomatis OOP)
+Kalau folder XAMPP bukan `C:/xampp/mysql`, tambahkan `-DMYSQL_ROOT="D:/xampp/mysql"` pada perintah pertama.
 
----
+### 5. Jalankan server
 
-### Langkah 4: Uji Coba Logika OOP (Opsional namun Disarankan)
-Jalankan file suite pengujian otomatis untuk memverifikasi seluruh komponen OOP:
-```powershell
-.\build\test_suite.exe
+Admin pertama dibuat otomatis saat server mulai, kalau belum ada admin. Isi nama dan password lewat variabel lingkungan (PowerShell):
+
 ```
-Output akan memverifikasi polimorfisme karakter, proteksi enkapsulasi kunci jawaban, repository CRUD, dan kalkulasi GameEngine.
-
----
-
-### Langkah 5: Jalankan Server & Buka di Browser
-
-Jalankan server C++:
-```powershell
-.\build\quiz_server.exe
+$env:ADMIN_USERNAME="admin"; $env:ADMIN_PASSWORD="password-kuat-anda"; .\build\quiz_server.exe
 ```
 
-Output di terminal akan menampilkan:
-```text
-==========================================================
-       ARCADE QUIZ GAME - C++17 OOP BACKEND SERVER        
-==========================================================
-[Config] Berhasil memuat konfigurasi dari config.json
-[Config] Database Target: 127.0.0.1:3306 (DB: quiz_game, User: root)
-[Config] Damage per soal salah: 100 / jumlah soal (otomatis)
-[Config] Frontend Folder: ./frontend
-[Database] BERHASIL terhubung ke MySQL Server di 127.0.0.1:3306
-----------------------------------------------------------
- [OK] Server siap berjalan!
- -> Akses Game:    http://localhost:8080/index.html
- -> Akses Admin:   http://localhost:8080/admin.html
- -> Tekan Ctrl + C di terminal untuk menghentikan server.
-----------------------------------------------------------
+Lalu buka `http://localhost:8080` di browser.
+
+Jika build gagal pada tahap link dengan pesan "Permission denied", matikan dulu `quiz_server.exe` yang masih berjalan.
+
+## Aturan permainan
+
+### Mode Klasik
+
+- Waktu menjawab 20, 30, atau 45 detik sesuai tingkat kesulitan soal, dicek oleh server.
+- Jawaban salah atau waktu habis mengurangi HP karakter.
+- Skor = jumlah benar x 100 / jumlah soal.
+- Akun yang masuk mendapat koin sebesar skor dibagi 2. Tamu bisa bermain tetapi skornya tidak tersimpan.
+
+### Mode Survival (khusus akun yang masuk)
+
+- Satu ronde berisi 10 soal. Makin tinggi ronde, soal makin sulit dan damage makin besar (10 ditambah 2 per ronde, maksimal 20).
+- Poin tiap jawaban benar = 10 x nomor ronde.
+- Selesai satu ronde, pemain tiba di checkpoint: HP pulih 20, lalu pilih lanjut atau berhenti.
+- Berhenti di checkpoint: poin terkumpul menjadi skor dan koin 1 banding 1, dan masuk papan peringkat survival.
+- Kalah (HP habis): tidak ada koin. EXP level yang didapat hanya 50% dari poin yang terkumpul (dibulatkan ke bawah), dan hasilnya tetap masuk papan peringkat.
+- Batas 30 permainan baru per 10 menit untuk tiap pemain.
+
+### Skill karakter (mode survival)
+
+| Karakter | Skill |
+|---|---|
+| Knight | Damage yang diterima turun 25%. |
+| Archer | Poin tiap jawaban benar naik 25%. |
+| Mage | Punya 1 perisai per ronde yang menahan satu serangan dari jawaban salah. Perisai pecah saat kena dan pulih di checkpoint. |
+
+### Level
+
+Poin level didapat dari skor Klasik, EXP Survival, dan tambahan dari admin. Poin awal untuk mencapai level L adalah 50 x L x (L - 1).
+
+## Struktur proyek
+
+```
+backend/
+  engine/        aturan permainan (RunEngine, SurvivalEngine, aturan level)
+  handlers/      endpoint HTTP
+  models/        kelas karakter, user, kuis, soal
+  repositories/  akses database
+  services/      layanan autentikasi
+  security/      hash password dan pengaman akses
+  interfaces/    antarmuka (IRepository, IPasswordHasher)
+  include/       library header-only (cpp-httplib)
+frontend/        halaman web dan aset (HTML, CSS, JS, sprite)
+database/        schema.sql dan seed.sql
+docs/            dokumentasi (OOP.md, AUTH.md)
+config.example.json
+CMakeLists.txt
 ```
 
-Buka browser pilihan Anda (Chrome, Edge, Firefox) dan akses:
-- **Halaman Game**: [http://localhost:8080/index.html](http://localhost:8080/index.html)
-- **Halaman Admin**: [http://localhost:8080/admin.html](http://localhost:8080/admin.html)
+## Penerapan OOP
 
----
+- Abstraksi: `Character` dan `User` adalah kelas abstrak; `AuthService` menyembunyikan logika login dari handler HTTP.
+- Pewarisan: `Knight`, `Archer`, `Mage` mewarisi `Character`; `Guest`, `Player`, `Admin` mewarisi `User`.
+- Polimorfisme: tiap karakter menjawab `getHitAnimation()`, `getSpecialTrait()`, dan skill pasifnya sendiri (`damagePercent()`, `pointsPercent()`, `hasShield()`). Tiap peran menjawab `canManageQuizzes()` dan `canPlaySurvival()` dengan cara berbeda.
+- Enkapsulasi: hash password hanya ada di lapisan penyimpanan dan tidak pernah dikirim ke klien.
+- Antarmuka dan injeksi dependensi: `IPasswordHasher` dan `IRepository`; `AuthService` menerima hasher dari luar.
+- Factory: `CharacterFactory` dan `UserFactory` membuat objek sesuai jenisnya.
 
-## 🔧 Panduan Troubleshooting (Mengatasi Error Umum)
+Penjelasan lebih lengkap ada di `docs/OOP.md` dan `docs/AUTH.md`.
 
-### 1. Error: "Koneksi database gagal / Port 3306 tidak terbuka"
-- **Penyebab**: Modul MySQL di XAMPP Control Panel belum di-start atau port 3306 terblokir oleh aplikasi lain.
-- **Solusi**:
-  1. Buka XAMPP Control Panel dan pastikan modul **MySQL** berstatus warna hijau (Running).
-  2. Jika port 3306 bentrok dengan instalasi MySQL mandiri lainnya, ubah port di XAMPP (misal `3307`), lalu sesuaikan nilai `"port"` pada file `config.json`.
-  3. **Fitur Canggih**: Backend C++ kami telah dilengkapi dengan *High-Fidelity Standalone Storage* otomatis. Jika MySQL belum aktif, backend tetap berjalan dengan data seed memori bawaan sehingga dosen/evaluator tetap dapat menguji game dan admin 100%!
+## Keamanan
 
-### 2. Error: "#1701 - Cannot truncate a table referenced in a foreign key constraint" saat Import seed.sql
-- **Penyebab**: Di MySQL/MariaDB dengan mesin penyimpanan InnoDB, perintah `TRUNCATE TABLE` dilarang oleh engine database terhadap tabel induk yang sedang dirujuk oleh tabel lain via *Foreign Key*.
-- **Solusi**:
-  File `database/seed.sql` sudah diperbarui menggunakan perintah `DELETE FROM ...` yang didukung 100% oleh phpMyAdmin dan MySQL InnoDB. Jika Anda melakukan import manual, pastikan menggunakan `DELETE FROM` dan bukan `TRUNCATE`.
+- Password di-hash dengan Argon2id. Token sesi disimpan di database hanya dalam bentuk hash.
+- Cookie sesi `HttpOnly` dan `SameSite=Strict`, serta pemeriksaan header Origin untuk mencegah CSRF.
+- Semua query memakai prepared statement.
+- Pembatas percobaan login dan pembuatan akun.
+- Peran dibaca dari database pada setiap permintaan, dan semua endpoint admin dijaga.
+- Kunci jawaban tidak pernah dikirim ke browser, dan timer dicek oleh server.
 
-### 3. Error: "Port 8080 already in use" saat menjalankan server
-- **Penyebab**: Port `8080` sedang digunakan oleh proses lain.
-- **Solusi**:
-  Buka file `config.json`, ubah `"server_port": 8080` menjadi port lain (misal `8081` atau `3000`), lalu jalankan kembali `quiz_server.exe`.
+## Menjalankan tes
 
-### 3. File Gambar/Sprite Karakter Tidak Tampil
-- **Penyebab**: Path static mount point tidak sesuai dengan working directory terminal.
-- **Solusi**:
-  Pastikan Anda menjalankan `quiz_server.exe` dari folder root proyek atau pastikan folder `frontend/` berada sejajar dengan file `config.json`.
+Setelah build, jalankan dari folder proyek:
 
----
+```
+.\build\run_tests.exe
+.\build\auth_tests.exe
+.\build\survival_tests.exe
+.\build\selector_tests.exe
+.\build\survival_rule_tests.exe
+```
 
-## 🎓 Panduan Presentasi Konsep OOP untuk Dosen
+Tes yang memakai database dilewati otomatis kalau MySQL tidak aktif.
 
-File dokumentasi lengkap beserta **Diagram Kelas (Mermaid)** dan pemetaan konsep dapat dibaca di folder:
-👉 [`docs/OOP.md`](docs/OOP.md)
+## Catatan
 
-1. **Class**: Seluruh model data (`Quiz`, `Question`, `Option`, `Character`, `Knight`, `Archer`, `Mage`, `GameSession`), `Database`, dan `GameEngine` dipisahkan rapi dalam file `.h` dan `.cpp`.
-2. **Enkapsulasi**: Nilai `hp_` karakter diproteksi (`protected`) dan hanya dapat dimodifikasi secara terkontrol melalui `heal()` dan `takeDamage()`. Kunci jawaban dienkapsulasi dan disembunyikan lewat `Option::toJson(false)`.
-3. **Pewarisan**: Class abstrak `Entity` diturunkan ke `Quiz`, `Question`, dan `Option`. Class `Character` diturunkan ke `Knight`, `Archer`, dan `Mage`.
-4. **Polimorfisme**: Method `getHitAnimation()` dan `getSpecialTrait()` bersifat *pure virtual* pada class `Character` dan di-override oleh `Knight`, `Archer`, dan `Mage` (animasi kena serangan dan trait berbeda). `takeDamage()` juga virtual sehingga subclass dapat meng-override-nya bila perlu. Instansiasi menggunakan smart pointer `std::unique_ptr<Character>` via `CharacterFactory::create()`.
-5. **Abstraksi**: `GameEngine` menyembunyikan detail komputasi evaluasi jawaban dan database dari Handler REST API.
-6. **Interface**: `ISerializable` dan generic template `IRepository<T>` menyediakan kontrak pure virtual function dan virtual destructor.
-
----
-
-**Pengembang**: Mahasiswa Praktikum Pemrograman Berorientasi Objek  
-**Lisensi**: Educational Purpose (Tugas Kuliah PBO)
+- Server mendengarkan di port 8080 dan memakai HTTP biasa. Untuk dipakai di jaringan umum, letakkan di belakang proxy HTTPS.
+- Folder `asset_mentah/` (gambar mentah dari generator) tidak ikut ke GitHub.

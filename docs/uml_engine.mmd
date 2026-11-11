@@ -1,0 +1,47 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Arial','fontSize':'16px','primaryColor':'#e6f2f1','primaryBorderColor':'#1d6f6a','primaryTextColor':'#0e1a1c','lineColor':'#33474b'}}}%%
+classDiagram
+    direction TB
+    class RunEngine {
+        +start(owner, userId, name, charId, quizId, count)
+        +state(owner, runId)
+        +answer(owner, runId, position, optionId)
+    }
+    class SurvivalEngine {
+        +start(owner, userId, name, charId)
+        +answer(owner, runId, position, optionId)
+        +next(owner, runId)
+        +stop(owner, runId)
+        -skillOf(characterId) Skill
+    }
+    class SurvivalRules {
+        +damageForRound(round)$
+        +pointsPerCorrect(round)$
+        +scaled(base, percent)$
+    }
+    class QuestionSelector {
+        +select(questions, count)$
+        +pickByQuota(...)$
+    }
+    class Character {
+        <<abstract>>
+    }
+    class CharacterRepository
+    class QuestionRepository
+    class QuizRepository
+    class RunRepository
+    class SurvivalRepository
+    class SessionRepository
+    SurvivalEngine ..> RunEngine : memakai batas waktu soal
+    RunEngine --> QuestionSelector
+    SurvivalEngine --> QuestionSelector
+    SurvivalEngine --> SurvivalRules
+    RunEngine --> CharacterRepository
+    RunEngine --> QuestionRepository
+    RunEngine --> QuizRepository
+    RunEngine --> RunRepository
+    RunEngine --> SessionRepository
+    SurvivalEngine --> SurvivalRepository
+    SurvivalEngine --> CharacterRepository
+    SurvivalEngine --> QuestionRepository
+    SurvivalEngine ..> Character : skill polimorfik
+    CharacterRepository ..> Character

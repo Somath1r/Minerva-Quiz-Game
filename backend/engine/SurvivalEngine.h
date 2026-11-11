@@ -32,8 +32,6 @@ public:
     EngineReply next(const std::string& ownerHash, int runId, std::mt19937& rng);   // dari checkpoint ke ronde berikutnya
     EngineReply stop(const std::string& ownerHash, int runId);                      // berhenti di checkpoint
 
-    // Undian peluang menghindar (0..99). Tes menyuntikkan nilai tetap.
-
 private:
     struct Skill { int damagePct = 100, pointsPct = 100; bool shield = false; };
     Skill skillOf(int characterId);   // skill pasif karakter (polimorfisme)

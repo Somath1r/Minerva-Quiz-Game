@@ -1,0 +1,52 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Arial','fontSize':'16px','primaryColor':'#e6f2f1','primaryBorderColor':'#1d6f6a','primaryTextColor':'#0e1a1c','lineColor':'#33474b'}}}%%
+classDiagram
+    direction TB
+    class ISerializable {
+        <<interface>>
+        +toJson() json
+    }
+    class Character {
+        <<abstract>>
+        -int id_
+        -string name_
+        -string type_
+        #int hp_
+        +heal(amount)
+        +takeDamage(damage) int
+        +getHitAnimation() string*
+        +getSpecialTrait() string*
+        +damagePercent() int
+        +pointsPercent() int
+        +hasShield() bool
+        +toJson() json
+    }
+    class Knight {
+        +getHitAnimation() string
+        +getSpecialTrait() string
+        +damagePercent() int
+    }
+    class Archer {
+        +getHitAnimation() string
+        +getSpecialTrait() string
+        +pointsPercent() int
+    }
+    class Mage {
+        +getHitAnimation() string
+        +getSpecialTrait() string
+        +hasShield() bool
+    }
+    class CharacterFactory {
+        +create(type, id, name, sprites, hp)$ Character
+    }
+    class CharacterRepository {
+        +findAll() vector~Character~
+        +findById(id) Character
+        +save(character) bool
+        +remove(id) bool
+    }
+    ISerializable <|.. Character
+    Character <|-- Knight
+    Character <|-- Archer
+    Character <|-- Mage
+    CharacterFactory ..> Character : membuat
+    CharacterRepository ..> CharacterFactory : memakai

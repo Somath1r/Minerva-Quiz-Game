@@ -13,6 +13,7 @@
     rel="stylesheet">
   <link rel="stylesheet" href="css/minerva.css">
   <link rel="stylesheet" href="css/navbar.css">
+  <link rel="stylesheet" href="css/background/rain-background.css">
   <link rel="icon" type="image/png" href="assets/brand/minerva-icon.png">
 </head>
 
@@ -20,16 +21,22 @@
 
   <div id="pxnav"></div>
 
+  <div class="rain-scene" aria-hidden="true">
+    <canvas class="rain-canvas"></canvas>
+  </div>
+
   <main class="mv-main">
 
     <section class="mv-hero">
       <div class="mv-hero-text">
         <h1>Uji kebijaksanaanmu.</h1>
-        <p>Pilih mode dan karakter, lalu jawab soal. Setiap jawaban salah mengurangi HP-mu, jadi jawablah dengan teliti.</p>
+        <p>Pilih mode dan karakter, lalu jawab soal. Setiap jawaban salah mengurangi HP-mu, jadi jawablah dengan teliti.
+        </p>
         <a href="#mulai" class="mv-btn">Pilih mode</a>
       </div>
       <div class="mv-hero-art">
-        <img id="mvOwl" class="mv-owl" src="assets/brand/owl-front.png" alt="Burung hantu Minerva bermahkota" width="260" height="260" fetchpriority="high" hidden>
+        <img id="mvOwl" class="mv-owl" src="assets/brand/owl-front.png" alt="Burung hantu Minerva bermahkota"
+          width="260" height="260" fetchpriority="high" hidden>
       </div>
     </section>
 
@@ -45,7 +52,8 @@
               <input type="radio" name="mode" value="classic" checked>
               <span class="mode-box">
                 <span class="mode-title">Klasik</span>
-                <span class="mode-desc">Satu tema, 10 sampai 30 soal. Jawaban salah mengurangi HP. Skor masuk leaderboard klasik.</span>
+                <span class="mode-desc">Satu tema, 10 sampai 30 soal. Jawaban salah mengurangi HP. Skor masuk
+                  leaderboard klasik.</span>
                 <span class="char-type-badge">Tamu boleh main</span>
               </span>
             </label>
@@ -53,7 +61,9 @@
               <input type="radio" name="mode" value="survival" id="modeSurvival">
               <span class="mode-box">
                 <span class="mode-title">Survival</span>
-                <span class="mode-desc">Soal dari semua tema, ronde demi ronde dengan damage yang makin besar. Berhenti di checkpoint untuk mengubah poin jadi koin Toko. Kalau kalah, tidak ada koin dan EXP level hanya 50%.</span>
+                <span class="mode-desc">Soal dari semua tema, ronde demi ronde dengan damage yang makin besar. Berhenti
+                  di checkpoint untuk mengubah poin jadi koin Toko. Kalau kalah, tidak ada koin dan EXP level hanya
+                  50%.</span>
                 <span class="char-type-badge">Hanya untuk akun</span>
               </span>
             </label>
@@ -95,7 +105,8 @@
           <p>Periksa namamu, lalu mulai.</p>
           <div class="mv-card">
             <label for="playerNameInput" class="mv-label">Nama pemain</label>
-            <input type="text" id="playerNameInput" class="mv-input" placeholder="Tulis namamu" maxlength="30" autocomplete="nickname">
+            <input type="text" id="playerNameInput" class="mv-input" placeholder="Tulis namamu" maxlength="30"
+              autocomplete="nickname">
             <p id="nameHint" class="mv-hint">Masuk ke akunmu agar skor tercatat di leaderboard.</p>
             <fieldset id="countBox" class="mv-count">
               <legend class="mv-label">Jumlah soal</legend>
@@ -107,7 +118,8 @@
               </div>
               <p class="mv-hint">Jawaban salah mengurangi HP, besarnya dibagi rata dari jumlah soal.</p>
             </fieldset>
-            <button id="btnStartGame" type="button" class="mv-btn mv-btn--block" style="margin-top: 18px;">Mulai bermain</button>
+            <button id="btnStartGame" type="button" class="mv-btn mv-btn--block" style="margin-top: 18px;">Mulai
+              bermain</button>
           </div>
         </div>
       </li>
@@ -140,10 +152,11 @@
   </div>
 
   <script src="js/navbar.js" defer></script>
+  <script src="js/rain-background.js" defer></script>
   <script src="js/app.js"></script>
   <script src="js/dropdown.js"></script>
   <script src="js/mascot.js"></script>
 
 </body>
 
-</html>
+</html>

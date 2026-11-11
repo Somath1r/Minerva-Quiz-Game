@@ -1,0 +1,76 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Arial','fontSize':'16px','primaryColor':'#e6f2f1','primaryBorderColor':'#1d6f6a','primaryTextColor':'#0e1a1c','lineColor':'#33474b'}}}%%
+classDiagram
+    direction TB
+    class ISerializable {
+        <<interface>>
+        +toJson() json
+    }
+    class Entity {
+        #int id_
+        +getId() int
+    }
+    class User {
+        <<abstract>>
+        #string name_
+        +role() Role*
+        +canManageQuizzes() bool
+        +canPlaySurvival() bool
+        +canSubmitToLeaderboard() bool
+        +isGuest() bool
+    }
+    class Guest
+    class Player {
+        +canPlaySurvival() bool
+        +canSubmitToLeaderboard() bool
+    }
+    class Admin {
+        +canManageQuizzes() bool
+    }
+    class UserAccount {
+        -string username_
+        -string passwordHash_
+        -Role role_
+    }
+    class UserFactory {
+        +create(role, id, name)$ User
+    }
+    class IPasswordHasher {
+        <<interface>>
+        +hash(password) string
+        +verify(hash, password) bool
+    }
+    class SodiumPasswordHasher
+    class IRepository~T~ {
+        <<interface>>
+        +findAll() vector~T~
+        +findById(id) optional~T~
+        +save(entity) bool
+        +remove(id) bool
+    }
+    class UserRepository
+    class AuthService {
+        +registerPlayer(username, password, ip) AuthResult
+        +login(username, password, ip) AuthResult
+        +guestLogin(name, ip) AuthResult
+        +authenticate(token) User
+        +logout(token)
+        +changeRole(actor, targetId, role)
+    }
+    class AuthGuard {
+        +requireAdmin()
+        +requireLogin()
+    }
+    class RateLimiter
+    ISerializable <|.. Entity
+    Entity <|-- User
+    Entity <|-- UserAccount
+    User <|-- Guest
+    User <|-- Player
+    Player <|-- Admin
+    UserFactory ..> User : membuat
+    IPasswordHasher <|.. SodiumPasswordHasher
+    IRepository <|.. UserRepository
+    AuthService o-- IPasswordHasher : disuntikkan
+    AuthService --> UserRepository
+    AuthService --> RateLimiter
+    AuthGuard --> AuthService

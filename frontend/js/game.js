@@ -41,7 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---------- Jalan menuju musuh: hanya di awal soal, berhenti saat menjawab ----------
   const WALK_MS = 2600;
-  const WALK_ON = false;   // frame jalan belum layak (kaki depan kanan belum ada); nyalakan setelah dapat frame yang benar
+  const WALK_ON = true// frame jalan belum layak (kaki depan kanan belum ada); nyalakan setelah dapat frame yang benar
   let walkTick = 0, walkEnd = 0, walkStep = 0, enterAnim = null;
   const canWalk = () => !!character && /_idle\.png$/.test(character.sprite_idle);
   const walkSrc = (n) => character.sprite_idle.replace(/_idle\.png$/, `_walk${n}.png`);

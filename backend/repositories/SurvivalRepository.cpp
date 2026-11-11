@@ -122,6 +122,15 @@ bool SurvivalRepository::saveAnswer(int runId, int round, int pos, int optionId,
     return stmt->execute();
 }
 
+int SurvivalRepository::wrongInRound(int runId, int round) {
+    auto stmt = Database::getInstance().prepare(
+        "SELECT COUNT(*) AS c FROM survival_questions WHERE run_id = ? AND round_no = ? AND answered = 1 AND is_correct = 0");
+    stmt->bindInt(1, runId);
+    stmt->bindInt(2, round);
+    auto rows = stmt->executeQuery();
+    return rows.empty() ? 0 : std::stoi(rows[0].at("c"));
+}
+
 bool SurvivalRepository::saveScore(int userId, const std::string& playerName, int score, int roundsCleared) {
     auto stmt = Database::getInstance().prepare(
         "INSERT INTO survival_scores (user_id, player_name, score, rounds_cleared) VALUES (?, ?, ?, ?)");

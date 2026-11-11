@@ -23,7 +23,7 @@ public:
     std::string getSpecialTrait() const override;
 
     // Skill pasif survival
-    int dodgePercent() const override { return 20; }
+    int pointsPercent() const override { return 125; }
 };
 
 #endif // ARCHER_H

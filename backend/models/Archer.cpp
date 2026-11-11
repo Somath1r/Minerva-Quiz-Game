@@ -10,5 +10,5 @@ std::string Archer::getHitAnimation() const {
 }
 
 std::string Archer::getSpecialTrait() const {
-    return "Kelincahan Alami: Terpental ke belakang saat terkena serangan, lalu cepat bangkit.";
+    return "Bidikan Jitu: poin tiap jawaban benar +25% di mode survival.";
 }

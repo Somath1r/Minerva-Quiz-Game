@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let runId = parseInt(params.get('run'), 10) || 0;   // ada setelah mulai, supaya refresh melanjutkan
   const survival = params.get('mode') === 'survival';
   const base = survival ? '/api/survival' : '/api/runs';
-  let maxHp = 100, pouch = 0, banked = 0;      // pouch = poin ronde ini, banked = poin ronde yang sudah selesai (baru jadi koin bila berhenti di checkpoint)
+  let maxHp = 100, pouch = 0, banked = 0;              // pouch = poin ronde ini, banked = poin ronde yang sudah selesai (baru jadi koin bila berhenti di checkpoint)
 
   let character = null;
   let current = null;          // soal yang sedang tampil
@@ -39,10 +39,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const hold = (ms) => new Promise((r) => setTimeout(r, ms));   // waktu baca, tidak dipersingkat
   const escapeHtml = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 
-
   // ---------- Jalan menuju musuh: hanya di awal soal, berhenti saat menjawab ----------
   const WALK_MS = 2600;
-  const WALK_ON = true;
+  const WALK_ON = false;   // frame jalan belum layak (kaki depan kanan belum ada); nyalakan setelah dapat frame yang benar
   let walkTick = 0, walkEnd = 0, walkStep = 0, enterAnim = null;
   const canWalk = () => !!character && /_idle\.png$/.test(character.sprite_idle);
   const walkSrc = (n) => character.sprite_idle.replace(/_idle\.png$/, `_walk${n}.png`);
@@ -146,7 +145,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let r = await api('POST', base, body);
     if (survival && r.status === 401) return fatal('Masuk ke akunmu dulu untuk bermain Survival.');
     if (survival && r.status === 403) return fatal(r.data.error || 'Mode Survival hanya untuk pemain yang sudah masuk.');
-    if (r.status === 401) { 
+    if (r.status === 401) {   // belum punya sesi: main sebagai tamu dengan nama yang diketik
       const g = await api('POST', '/api/auth/guest', { name: playerName });
       if (g.status !== 200) return fatal(g.data.error || 'Tidak bisa masuk sebagai tamu.');
       r = await api('POST', base, body);
@@ -177,6 +176,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     questionIndexBadge.textContent = survival ? `Ronde ${q.round}, soal ${q.position} dari ${q.total}` : `Soal ${q.position} dari ${q.total}`;
     progressPill.textContent = survival ? `Poin terkumpul ${banked}, ronde ini ${pouch}` : `${q.position - 1} dari ${q.total} terjawab`;
     questionText.textContent = q.question_text;
+    setShield(!!q.shield_ready);
     showQuestionImage(q.image_url);
     say('');
 
@@ -255,6 +255,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     });
     if (d.is_correct) say(survival ? `Benar, +${d.points_gained} poin.` : 'Benar.');
+    else if (d.shield_broken) say(`${timedOut ? 'Waktu habis' : 'Salah'}, tapi perisai menahan serangannya. HP tetap. Jawaban benar: ${d.correct_option_text}.`, true);
     else say(`${timedOut ? 'Waktu habis' : 'Salah'}, -${d.damage_taken} HP. Jawaban benar: ${d.correct_option_text}.`, true);
 
     review.push({
@@ -318,7 +319,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     enemyProjectile.style.opacity = '1';
     const anim = enemyProjectile.animate(frames, { duration: ms(480), fill: 'forwards' });
-    return { anim, done: anim.finished.catch(() => { }), x: x1, y: y1 };
+    return { anim, done: anim.finished.catch(() => {}), x: x1, y: y1 };
   }
 
   async function puff(x, y) {
@@ -353,6 +354,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       shot.anim.cancel();
       setImp('idle'); impBusy = false;
 
+      if (d.shield_broken) {   // skill perisai: serangan ditahan, perisai pecah, HP tidak berubah
+        characterSprite.className = 'character-sprite anim-shield-break';
+        showFloat('Perisai pecah!', 'shield');
+        setShield(false);
+        puff(shot.x, shot.y);
+        await sleep(1000);
+        characterSprite.className = 'character-sprite';
+        return;
+      }
       if (character) characterSprite.src = character.sprite_hit;
       let cls = 'character-sprite anim-shake-hit';
       if (d.hit_animation && d.hit_animation !== 'none') cls += ` anim-${d.hit_animation}`;
@@ -370,6 +380,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (character) characterSprite.src = character.sprite_idle;
   }
 
+  function setShield(on) { const el = $('shieldChip'); if (el) el.hidden = !on; }
+
   function updateHp(hp) {
     hp = Math.max(0, hp);
     const pct = Math.min(100, (hp / maxHp) * 100);
@@ -383,7 +395,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     floatingIndicator.className = 'floating-indicator';
     void floatingIndicator.offsetWidth;
     floatingIndicator.textContent = text;
-    floatingIndicator.className = `floating-indicator ${type === 'damage' ? 'damage-text' : 'correct-text'}`;
+    floatingIndicator.className = `floating-indicator ${type === 'damage' ? 'damage-text' : type === 'shield' ? 'shield-text' : 'correct-text'}`;
   }
 
   // ---------- Hasil ----------
@@ -464,7 +476,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('cpHp').textContent = `${cp.hp} / ${cp.max_hp}`;
     $('cpNext').textContent = cp.next_round;
     $('cpRule').textContent = `Ronde ${cp.next_round}: damage ${cp.next_damage_per_wrong} per jawaban salah, ${cp.next_points_per_correct} poin per jawaban benar. ` +
-      'Kalau kalah, semua poin hangus. Tekan Berhenti untuk menyimpan poin sebagai koin.';
+      'Kalau kalah, tidak ada koin dan EXP level hanya 50%. Tekan Berhenti untuk menyimpan poin sebagai koin.';
     btnCpContinue.textContent = `Lanjut ke ronde ${cp.next_round}`;
     btnCpStop.textContent = `Berhenti dan simpan ${cp.banked_points} poin`;
     btnCpContinue.disabled = false;
@@ -510,7 +522,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     resultPose.src = dead ? 'assets/sprites/owl-sad.png' : 'assets/sprites/owl-happy.png';
     if (dead) {
       resultSubtitle.textContent = s.lost_points > 0
-        ? `Kamu kalah di ronde ${s.rounds_cleared + 1}. ${s.lost_points} poin hangus dan tidak ada koin yang didapat. Berhenti di checkpoint untuk menyimpan poin.`
+        ? `Kamu kalah di ronde ${s.rounds_cleared + 1}. ${s.saved ? `EXP level +${s.exp_earned} (50% dari ${s.lost_points} poin)` : 'Tamu tidak menyimpan EXP'}, tanpa koin. Berhenti di checkpoint untuk mengubah poin jadi koin.`
         : 'Kamu kalah, jadi tidak ada poin yang tersimpan.';
     } else {
       resultSubtitle.textContent = `${s.rounds_cleared} ronde selesai dengan ${s.score} poin.`;

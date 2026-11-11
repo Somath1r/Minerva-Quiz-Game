@@ -227,3 +227,6 @@ button:disabled, input:disabled { cursor: not-allowed; }
 .mode-opt input:disabled + .mode-box { --c: var(--mv-line); }
 .mode-opt input:disabled + .mode-box .mode-title, .mode-opt input:disabled + .mode-box .mode-desc { color: var(--mv-faint); }
 .mode-opt:has(input:disabled):hover .mode-box { --c: var(--mv-line); }
+
+.cm-skill-nums { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.cm-skill-nums li { border: 2px solid var(--mv-gold); color: var(--mv-gold); padding: 4px 10px; font-size: 14px; }

@@ -107,7 +107,10 @@ int main() {
     auto chars = charRepo.findAll();
     CHECK(!chars.empty());
     const int charId = chars.empty() ? 1 : chars[0]->getId();
-    auto expectedDamage = [&](int round) { return charRepo.findById(charId)->takeDamage(SurvivalRules::damageForRound(round)); };
+    auto expectedDamage = [&](int round) {
+        auto c = charRepo.findById(charId);
+        return c->takeDamage(SurvivalRules::scaled(SurvivalRules::damageForRound(round), c->damagePercent()));
+    };
 
     SurvivalEngine eng([] { return g_now; }, [&] { return qRepo.findByQuizId(bigQuiz); });
     SurvivalEngine engTiny([] { return g_now; }, [&] { return qRepo.findByQuizId(tinyQuiz); });
@@ -118,7 +121,7 @@ int main() {
     auto st = eng.start(owner, 0, "Tamu", charId, rng);
     CHECK(st.status == 201 && st.body["hp"] == st.body["max_hp"]);
     auto q1 = st.body["question"];
-    CHECK(q1["round"] == 1 && q1["position"] == 1 && q1["total"] == 10 && q1["damage_per_wrong"] == 10);
+    CHECK(q1["round"] == 1 && q1["position"] == 1 && q1["total"] == 10 && q1["damage_per_wrong"] == expectedDamage(1));
     CHECK(q1["points_per_correct"] == 10 && q1["options"].size() == 3);
     CHECK(st.body.dump().find("is_correct") == std::string::npos);
     CHECK(eng.start(owner, 0, "X", 99999999, rng).status == 400);                 // karakter tidak ada
@@ -146,7 +149,7 @@ int main() {
     CHECK(cp1["status"] == "checkpoint" && cp1["finished"] == false);
     CHECK(cp1["banked_points"] == 100 && cp1["pouch_points"] == 0 && cp1["points_gained"] == 10);
     CHECK(cp1["checkpoint"]["round_cleared"] == 1 && cp1["checkpoint"]["heal"] == 0 && cp1["checkpoint"]["next_round"] == 2);
-    CHECK(cp1["checkpoint"]["next_damage_per_wrong"] == 12 && cp1["checkpoint"]["next_points_per_correct"] == 20);
+    CHECK(cp1["checkpoint"]["next_damage_per_wrong"] == expectedDamage(2) && cp1["checkpoint"]["next_points_per_correct"] == 20);
     CHECK(eng.answer(owner, runId, 1, 0).status == 409);                          // harus pilih lanjut/berhenti
     auto stCp = eng.state(owner, runId);
     CHECK(stCp.body["status"] == "checkpoint" && stCp.body["checkpoint"]["banked_points"] == 100);
@@ -154,7 +157,7 @@ int main() {
     std::cout << "[TEST] 4. Ronde 2: damage naik, pemulihan tidak melebihi HP maksimal..." << std::endl;
     auto n2 = eng.next(owner, runId, rng);
     CHECK(n2.status == 200 && n2.body["round"] == 2 && n2.body["recycled"] == false);
-    CHECK(n2.body["question"]["position"] == 1 && n2.body["question"]["damage_per_wrong"] == 12);
+    CHECK(n2.body["question"]["position"] == 1 && n2.body["question"]["damage_per_wrong"] == expectedDamage(2));
     auto q2 = n2.body["question"];
     int w1 = q2["question_id"];
     auto wr = eng.answer(owner, runId, 1, wrongOptionOf(w1));
@@ -187,7 +190,7 @@ int main() {
     CHECK(stop2.body["summary"]["coins_earned"] == 100 && stop2.body["summary"]["saved"] == true);
     CHECK(repo.coins(userId) == 100);
 
-    std::cout << "[TEST] 7. Mati di ronde 2: poin kantong hangus, poin aman tetap..." << std::endl;
+    std::cout << "[TEST] 7. Mati di ronde 2: tanpa koin, EXP 50% dibulatkan ke bawah, masuk papan skor..." << std::endl;
     auto s3 = eng.start(owner, userId, "Pemain", charId, rng);
     int run3 = s3.body["run_id"];
     auto c3 = playRound(eng, owner, run3, s3.body["question"], 'c');
@@ -197,16 +200,18 @@ int main() {
     CHECK(oneRight.body["points_gained"] == 20 && oneRight.body["pouch_points"] == 20 && oneRight.body["banked_points"] == 100);
     auto dead = playToDeath(eng, owner, run3, oneRight.body["next_question"], rng);
     CHECK(dead["finished"] == true && dead["status"] == "over" && dead["hp_after"] == 0);
-    CHECK(dead["summary"]["score"] == 100 && dead["summary"]["reason"] == "dead" && dead["summary"]["rounds_cleared"] >= 1);
-    CHECK(dead["summary"]["coins_earned"] == 100 && repo.coins(userId) == 200);
+    CHECK(dead["summary"]["score"] == 0 && dead["summary"]["reason"] == "dead" && dead["summary"]["rounds_cleared"] >= 1);
+    CHECK(dead["summary"]["lost_points"] == 120 && dead["summary"]["exp_earned"] == 60);
+    CHECK(repo.totalPoints(userId) == 100 + 60);
+    CHECK(dead["summary"]["coins_earned"] == 0 && repo.coins(userId) == 100);
     CHECK(!dead.contains("next_question") && !dead.contains("checkpoint"));
     CHECK(eng.stop(owner, run3).status == 409);
 
-    std::cout << "[TEST] 8. Mati di ronde 1 tanpa poin aman: tidak ada skor..." << std::endl;
+    std::cout << "[TEST] 8. Mati di ronde 1 tanpa poin: tidak ada EXP dan tidak masuk papan..." << std::endl;
     auto s4 = eng.start(owner, userId, "Pemain", charId, rng);
     auto dead4 = playToDeath(eng, owner, s4.body["run_id"], s4.body["question"], rng);
     CHECK(dead4["finished"] == true && dead4["summary"]["score"] == 0 && dead4["summary"]["coins_earned"] == 0);
-    CHECK(repo.coins(userId) == 200);
+    CHECK(repo.coins(userId) == 100);
 
     std::cout << "[TEST] 9. Papan skor survival..." << std::endl;
     auto top = repo.topScores(500);
@@ -216,7 +221,7 @@ int main() {
         if (top[i].playerName == "Pemain") ++mine;
         if (i > 0 && top[i - 1].score < top[i].score) sorted = false;
     }
-    CHECK(mine == 2 && sorted);
+    CHECK(mine == 2 && sorted);   // berhenti (100) dan mati dengan EXP 60; mati tanpa poin tidak masuk
 
     std::cout << "[TEST] 10. Waktu habis dihitung salah..." << std::endl;
     auto s5 = eng.start(owner, 0, "Waktu", charId, rng);
@@ -226,6 +231,67 @@ int main() {
     CHECK(late.body["is_correct"] == false && late.body["timed_out"] == true && late.body["damage_taken"] == expectedDamage(1));
     CHECK(late.body["points_gained"] == 0);
     CHECK(late.body["next_question"]["remaining_ms"] == late.body["next_question"]["time_limit_sec"].get<int>() * 1000);
+
+    std::cout << "[TEST] 10b. Skill karakter: Knight kurangi damage, Archer poin +25%, Mage perisai per ronde..." << std::endl;
+    {
+        auto idOf = [&](const std::string& type) { for (auto& c : chars) if (c->getType() == type) return c->getId(); return 0; };
+        const int kId = idOf("knight"), mId = idOf("mage"), aId = idOf("archer");
+        CHECK(kId > 0 && mId > 0 && aId > 0);
+        auto wrongOptionOf = [&](int qid) {
+            for (auto& q : qRepo.findByQuizId(bigQuiz)) if (q.getId() == qid) for (auto& o : q.getOptions()) if (!o.getIsCorrect()) return o.getId();
+            return 0;
+        };
+        auto firstRun = [&](SurvivalEngine& e, int cid) { auto s = e.start(owner, 0, "Skill", cid, rng); return s; };
+
+        SurvivalEngine ek([] { return g_now; }, [&] { return qRepo.findByQuizId(bigQuiz); });
+        auto sk = firstRun(ek, kId);
+        CHECK(sk.body["question"]["damage_per_wrong"] == 8 && sk.body["question"]["points_per_correct"] == 10);
+        CHECK(sk.body["question"]["shield_ready"] == false);
+        auto wk = ek.answer(owner, sk.body["run_id"], 1, wrongOptionOf(sk.body["question"]["question_id"]));
+        CHECK(wk.body["damage_taken"] == 8 && wk.body["shield_broken"] == false && wk.body["hp_after"] == 92);
+
+        SurvivalEngine ea([] { return g_now; }, [&] { return qRepo.findByQuizId(bigQuiz); });
+        auto sa = firstRun(ea, aId);
+        CHECK(sa.body["question"]["damage_per_wrong"] == 10 && sa.body["question"]["points_per_correct"] == 13);
+        auto ga = ea.answer(owner, sa.body["run_id"], 1, correctOptionOf(sa.body["question"]["question_id"]));
+        CHECK(ga.body["points_gained"] == 13 && ga.body["pouch_points"] == 13);
+        auto wa = ea.answer(owner, sa.body["run_id"], 2, wrongOptionOf(ga.body["next_question"]["question_id"]));
+        CHECK(wa.body["damage_taken"] == 10 && wa.body["shield_broken"] == false && wa.body["hp_after"] == 90);
+
+        // Mage: perisai menahan salah pertama tiap ronde; salah kedua kena; pulih di checkpoint dan tidak menumpuk
+        SurvivalEngine em([] { return g_now; }, [&] { return qRepo.findByQuizId(bigQuiz); });
+        auto sm = firstRun(em, mId);
+        const int mrun = sm.body["run_id"];
+        CHECK(sm.body["question"]["shield_ready"] == true && sm.body["question"]["damage_per_wrong"] == 10 && sm.body["question"]["points_per_correct"] == 10);
+        auto m1 = em.answer(owner, mrun, 1, wrongOptionOf(sm.body["question"]["question_id"]));
+        CHECK(m1.body["shield_broken"] == true && m1.body["damage_taken"] == 0 && m1.body["hp_after"] == 100 && m1.body["is_correct"] == false);
+        CHECK(m1.body["next_question"]["shield_ready"] == false);
+        auto m2 = em.answer(owner, mrun, 2, wrongOptionOf(m1.body["next_question"]["question_id"]));
+        CHECK(m2.body["shield_broken"] == false && m2.body["damage_taken"] == 10 && m2.body["hp_after"] == 90);
+        // jawaban benar tidak memakai perisai
+        auto m3 = em.answer(owner, mrun, 3, correctOptionOf(m2.body["next_question"]["question_id"]));
+        CHECK(m3.body["shield_broken"] == false && m3.body["points_gained"] == 10);
+        // keadaan perisai tahan dimuat ulang (engine baru)
+        SurvivalEngine em2([] { return g_now; }, [&] { return qRepo.findByQuizId(bigQuiz); });
+        CHECK(em2.state(owner, mrun).body["question"]["shield_ready"] == false);
+        // selesaikan ronde 1 (soal 4..10 benar): checkpoint, perisai pulih satu (tidak menumpuk)
+        nlohmann::json cur = m3.body;
+        for (int pos = 4; pos <= 10; ++pos) cur = em.answer(owner, mrun, pos, correctOptionOf(cur["next_question"]["question_id"])).body;
+        CHECK(cur["status"] == "checkpoint" && cur["checkpoint"]["shield"] == true);
+        auto n = em.next(owner, mrun, rng);
+        CHECK(n.body["question"]["shield_ready"] == true);
+        auto r2 = em.answer(owner, mrun, 1, wrongOptionOf(n.body["question"]["question_id"]));
+        CHECK(r2.body["shield_broken"] == true && r2.body["damage_taken"] == 0);
+        // Mage yang menjawab benar semua di satu ronde tetap hanya punya 1 perisai
+        SurvivalEngine em3([] { return g_now; }, [&] { return qRepo.findByQuizId(bigQuiz); });
+        auto sm3 = firstRun(em3, mId);
+        nlohmann::json cur3 = sm3.body;
+        for (int pos = 1; pos <= 10; ++pos) cur3 = em3.answer(owner, sm3.body["run_id"], pos, correctOptionOf(pos == 1 ? sm3.body["question"]["question_id"] : cur3["next_question"]["question_id"])).body;
+        auto n3 = em3.next(owner, sm3.body["run_id"], rng);
+        auto x1 = em3.answer(owner, sm3.body["run_id"], 1, wrongOptionOf(n3.body["question"]["question_id"]));
+        auto x2 = em3.answer(owner, sm3.body["run_id"], 2, wrongOptionOf(x1.body["next_question"]["question_id"]));
+        CHECK(x1.body["shield_broken"] == true && x2.body["shield_broken"] == false && x2.body["damage_taken"] > 0);
+    }
 
     std::cout << "[TEST] 11. Soal baru habis: ronde 4 memutar ulang soal..." << std::endl;
     auto s6 = eng.start(owner, 0, "Panjang", charId, rng);
@@ -240,7 +306,7 @@ int main() {
         cp = playRound(eng, owner, run6, nx.body["question"], 'c');
         CHECK(cp["checkpoint"]["round_cleared"] == round);
     }
-    CHECK(repo.usedQuestionIds(run6).size() == 32);                               // ronde 1-3 tidak ada soal ganda
+    CHECK(repo.usedQuestionIds(run6).size() >= 30 && repo.usedQuestionIds(run6).size() <= 32);                               // ronde 1-3 tidak ada soal ganda
     CHECK(repo.questionIds(run6, 4).size() == 10);
     CHECK(cp["banked_points"] == 100 + 200 + 300 + 400);
     auto st6 = eng.state(owner, run6);

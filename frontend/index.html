@@ -13,15 +13,10 @@
     rel="stylesheet">
   <link rel="stylesheet" href="css/minerva.css">
   <link rel="stylesheet" href="css/navbar.css">
-  <link rel="stylesheet" href="css/background/rain-background.css">
   <link rel="icon" type="image/png" href="assets/brand/minerva-icon.png">
 </head>
 
 <body>
-
-  <div class="rain-scene" aria-hidden="true">
-    <canvas class="rain-canvas"></canvas>
-  </div>
 
   <div id="pxnav"></div>
 
@@ -44,13 +39,13 @@
         <span class="mv-num" aria-hidden="true">1</span>
         <div class="mv-step-body">
           <h2>Pilih mode</h2>
-          <p>Classic untuk satu tema, Survival untuk semua tema sekaligus.</p>
+          <p>Klasik untuk satu tema, Survival untuk semua tema sekaligus.</p>
           <div class="mode-grid" role="radiogroup" aria-label="Mode permainan">
             <label class="mode-opt">
               <input type="radio" name="mode" value="classic" checked>
               <span class="mode-box">
-                <span class="mode-title">Classic</span>
-                <span class="mode-desc">Satu tema, 10 sampai 30 soal. Jawaban salah mengurangi HP. Skor masuk leaderboard Classic.</span>
+                <span class="mode-title">Klasik</span>
+                <span class="mode-desc">Satu tema, 10 sampai 30 soal. Jawaban salah mengurangi HP. Skor masuk leaderboard klasik.</span>
                 <span class="char-type-badge">Tamu boleh main</span>
               </span>
             </label>
@@ -58,9 +53,8 @@
               <input type="radio" name="mode" value="survival" id="modeSurvival">
               <span class="mode-box">
                 <span class="mode-title">Survival</span>
-                <span class="mode-desc">Soal dari semua tema, ronde demi ronde dengan damage yang makin besar. Berhenti di checkpoint untuk mengubah poin jadi Koin untuk membeli item di Toko.
-                        Kalau kalah, semua poin hangus.</span>
-                <span class="char-type-badge">Hanya untuk yang sudah punya akun</span>
+                <span class="mode-desc">Soal dari semua tema, ronde demi ronde dengan damage yang makin besar. Berhenti di checkpoint untuk mengubah poin jadi koin Toko. Kalau kalah, tidak ada koin dan EXP level hanya 50%.</span>
+                <span class="char-type-badge">Hanya untuk akun</span>
               </span>
             </label>
           </div>
@@ -94,6 +88,35 @@
         </div>
       </li>
 
+      <li class="mv-step">
+        <span class="mv-num" aria-hidden="true">4</span>
+        <div class="mv-step-body">
+          <h2>Siap bermain</h2>
+          <p>Periksa namamu, lalu mulai.</p>
+          <div class="mv-card">
+            <label for="playerNameInput" class="mv-label">Nama pemain</label>
+            <input type="text" id="playerNameInput" class="mv-input" placeholder="Tulis namamu" maxlength="30" autocomplete="nickname">
+            <p id="nameHint" class="mv-hint">Masuk ke akunmu agar skor tercatat di leaderboard.</p>
+            <fieldset id="countBox" class="mv-count">
+              <legend class="mv-label">Jumlah soal</legend>
+              <div class="mv-count-row">
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="10" checked><span>10</span></label>
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="15"><span>15</span></label>
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="20"><span>20</span></label>
+                <label class="mv-count-opt"><input type="radio" name="qCount" value="30"><span>30</span></label>
+              </div>
+              <p class="mv-hint">Jawaban salah mengurangi HP, besarnya dibagi rata dari jumlah soal.</p>
+            </fieldset>
+            <button id="btnStartGame" type="button" class="mv-btn mv-btn--block" style="margin-top: 18px;">Mulai bermain</button>
+          </div>
+        </div>
+      </li>
+
+    </ol>
+
+    <footer class="mv-foot">Minerva Quiz Games, proyek praktikum Pemrograman Berorientasi Objek.</footer>
+  </main>
+
   <div id="charModal" class="char-modal" hidden>
     <div class="char-modal-box" role="dialog" aria-modal="true" aria-labelledby="cmName">
       <button type="button" id="cmClose" class="char-modal-close" aria-label="Tutup">&#10005;</button>
@@ -109,46 +132,18 @@
         <p id="cmLore"></p>
         <h3>Kemampuan</h3>
         <p id="cmSkill"></p>
+        <ul id="cmSkillNums" class="cm-skill-nums"></ul>
         <p class="cm-note">Kemampuan ini hanya berlaku di mode Survival.</p>
         <button type="button" id="cmPick" class="mv-btn">Pilih karakter ini</button>
       </div>
     </div>
   </div>
 
-      <li class="mv-step">
-        <span class="mv-num" aria-hidden="true">4</span>
-        <div class="mv-step-body">
-          <h2>Mulai bermain</h2>
-          <p>Periksa namamu, lalu mulai.</p>
-          <div class="mv-card">
-            <label for="playerNameInput" class="mv-label">Nama pemain</label>
-            <input type="text" id="playerNameInput" class="mv-input" placeholder="Tulis namamu" maxlength="30" autocomplete="nickname">
-            <p id="nameHint" class="mv-hint">Masuk ke akunmu agar skor tercatat di leaderboard.</p>
-            <fieldset id="countBox" class="mv-count">
-              <legend class="mv-label">Jumlah soal</legend>
-              <div class="mv-count-row">
-                <label class="mv-count-opt"><input type="radio" name="qCount" value="10" checked><span>10</span></label>
-                <label class="mv-count-opt"><input type="radio" name="qCount" value="15"><span>15</span></label>
-                <label class="mv-count-opt"><input type="radio" name="qCount" value="20"><span>20</span></label>
-                <label class="mv-count-opt"><input type="radio" name="qCount" value="30"><span>30</span></label>
-              </div>
-              <p class="mv-hint"></p>
-            </fieldset>
-            <button id="btnStartGame" type="button" class="mv-btn mv-btn--block" style="margin-top: 18px;">Mulai bermain</button>
-          </div>
-        </div>
-      </li>
-
-    </ol>
-
-  </main>
-
   <script src="js/navbar.js" defer></script>
-  <script src="js/rain-background.js" defer></script>
   <script src="js/app.js"></script>
   <script src="js/dropdown.js"></script>
   <script src="js/mascot.js"></script>
 
 </body>
 
-</html>
+</html>

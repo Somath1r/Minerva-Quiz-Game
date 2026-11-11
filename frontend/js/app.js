@@ -47,12 +47,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!u || !u.username) return;
     playerNameInput.value = u.username;
     playerNameInput.readOnly = true;
-    playerNameInput.title = 'Nama pemain diambil dari nama akunmu';
+    playerNameInput.title = 'Nama diambil dari akunmu';
     const hint = document.getElementById('nameHint');
     if (hint) {
       hint.textContent = u.is_guest
         ? 'Kamu bermain sebagai tamu. Skor tidak masuk leaderboard.'
-        : 'Nama pemain diambil dari nama akunmu. Lalu skor akan tersimpan di leaderboard.';
+        : 'Nama diambil dari akunmu. Skor tersimpan di leaderboard.';
     }
   }
 
@@ -69,6 +69,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('cmType').className = card.querySelector('.char-type-badge').className;
     document.getElementById('cmLore').textContent = CHARACTER_LORE[type] || 'Kisah karakter ini belum ditulis.';
     document.getElementById('cmSkill').textContent = char.special_trait || 'Karakter Tangguh';
+    const sk = char.skill || {};
+    const nums = [];
+    if (sk.damage_percent && sk.damage_percent !== 100) nums.push(`Damage diterima ${sk.damage_percent > 100 ? '+' : ''}${sk.damage_percent - 100}%`);
+    if (sk.points_percent && sk.points_percent !== 100) nums.push(`Poin jawaban benar ${sk.points_percent > 100 ? '+' : ''}${sk.points_percent - 100}%`);
+    if (sk.shield) nums.push('Perisai: menahan 1 serangan per ronde');
+    document.getElementById('cmSkillNums').innerHTML = nums.map((t) => `<li>${escapeHtml(t)}</li>`).join('');
     document.getElementById('cmPick').onclick = () => { card.click(); closeCharDetail(); };
     m.classList.remove('closing', 'open');
     m.hidden = false;
@@ -227,4 +233,4 @@ document.addEventListener('DOMContentLoaded', () => {
   // Jalankan inisialisasi awal
   loadCharacters();
   loadQuizzes();
-});
+});

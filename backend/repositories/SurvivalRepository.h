@@ -40,7 +40,7 @@ struct SurvivalScoreRow {
     std::string frame = "polos";
 };
 
-class SurvivalRepository{
+class SurvivalRepository {
 public:
     bool create(SurvivalRow& run, const std::vector<int>& firstRoundIds);   // mengisi run.id
     std::optional<SurvivalRow> find(int id);
@@ -50,6 +50,7 @@ public:
     bool addRound(int runId, int round, const std::vector<int>& ids);
     bool saveProgress(const SurvivalRow& run);
     bool saveAnswer(int runId, int round, int pos, int optionId, bool correct);
+    int wrongInRound(int runId, int round);   // jawaban salah yang sudah tersimpan di ronde ini
 
     bool saveScore(int userId, const std::string& playerName, int score, int roundsCleared);
     std::vector<SurvivalScoreRow> topScores(int limit);

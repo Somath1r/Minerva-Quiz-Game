@@ -10,5 +10,5 @@ std::string Mage::getHitAnimation() const {
 }
 
 std::string Mage::getSpecialTrait() const {
-    return "Glass Cannon: Penghalang sihir pecah berkeping-keping saat terkena serangan.";
+    return "Perisai Sihir: tiap ronde punya 1 perisai yang menahan satu serangan dari jawaban salah di mode survival. Perisai pecah saat kena dan pulih di checkpoint.";
 }

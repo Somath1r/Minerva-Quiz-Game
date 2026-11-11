@@ -30,8 +30,8 @@
 
 /* arena: karakter di kiri, musuh di kanan, berdiri di tanah pixel */
 .battle-arena {
+  --u: 3px;   /* 1 piksel seni = 3 px layar (2 px di HP) */
   position: relative; display: flex; align-items: flex-end; justify-content: space-between;
-    --u: 3px;   /* 1 piksel seni = 3 px layar (2 px di HP) */
   height: 230px; padding: 0 32px 24px; margin: 3px 3px 24px; overflow: hidden; background: var(--mv-panel);
   box-shadow: 0 -3px 0 0 var(--mv-edge), 0 3px 0 0 var(--mv-edge), -3px 0 0 0 var(--mv-edge), 3px 0 0 0 var(--mv-edge);
 }
@@ -52,7 +52,6 @@
 .battle-arena.is-walking .bg-city, .battle-arena.is-walking .bg-ground { animation-play-state: running; }
 @keyframes bg-scroll-city { to { background-position-x: calc(var(--u) * -478); } }
 @keyframes bg-scroll-ground { to { background-position-x: calc(var(--u) * -476); } }
-
 .character-stage { position: relative; z-index: 2; width: 190px; height: 198px; display: flex; align-items: flex-end; justify-content: center; }
 .character-sprite { width: 150px; height: 150px; object-fit: contain; }
 .character-sprite[src$=".png"] { width: auto; height: auto; image-rendering: pixelated; zoom: .8333; }   /* knight 192 px jadi 160 px, sebanding dengan musuh */
@@ -75,6 +74,10 @@
 }
 .damage-text { color: var(--mv-red); animation: float-up .9s steps(6, end) forwards; }
 .correct-text { color: var(--mv-gold); animation: float-up .9s steps(6, end) forwards; }
+.shield-text { color: #9fe3d6; animation: float-up .9s steps(6, end) forwards; }
+.anim-shield-break { animation: char-shield-break .6s steps(6, end); }
+@keyframes char-shield-break { 0%, 100% { filter: none; } 30%, 70% { filter: brightness(1.8) saturate(.4); } }
+.shield-chip { margin-left: 8px; color: #9fe3d6; }
 @keyframes float-up {
   0% { opacity: 0; transform: translateY(16px); }
   25% { opacity: 1; transform: translateY(0); }
@@ -186,9 +189,8 @@
 @media (prefers-reduced-motion: reduce) {
   .hp-bar-fill { transition: none; }
   .bg-city, .bg-ground { animation: none; }
-  .projectile.firing, .enemy-sprite.enemy-fire, .damage-text, .correct-text, [class*="anim-"] { animation-duration: .01s; animation-iteration-count: 1; }
+  .damage-text, .correct-text, .shield-text, [class*="anim-"] { animation-duration: .01s; animation-iteration-count: 1; }
 }
-
 
 /* umpan balik jawaban dan timer */
 .timer-text { font: 700 18px var(--mv-head); color: var(--mv-ink); }
@@ -201,7 +203,6 @@
 .option-btn.selected:disabled:hover { --c: var(--mv-gold); }
 .option-tag { flex: none; padding: 2px 10px; font: 700 15px var(--mv-head); color: var(--mv-on-gold); background: var(--mv-gold); }
 .option-btn.is-wrong .option-tag { background: var(--mv-red); }
-
 
 /* batang timer */
 .timer-bar { height: 18px; margin-bottom: 18px; padding: 3px; background: var(--mv-bg); border: 3px solid var(--mv-edge); }

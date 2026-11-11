@@ -65,7 +65,7 @@ public:
     // POLIMORFISME: skill pasif (hanya dipakai mode survival). Nilai bawaan = tanpa efek.
     virtual int damagePercent() const { return 100; }   // % damage yang diterima
     virtual int pointsPercent() const { return 100; }   // % poin per jawaban benar
-    virtual int dodgePercent() const { return 0; }      // peluang (%) menghindari damage
+    virtual bool hasShield() const { return false; }    // perisai: menahan satu serangan per ronde
 
     // Implementasi ISerializable
     nlohmann::json toJson() const override;

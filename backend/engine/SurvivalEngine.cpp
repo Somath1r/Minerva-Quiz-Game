@@ -5,10 +5,6 @@
 SurvivalEngine::SurvivalEngine(Clock clock, PoolProvider pool)
     : clock_(std::move(clock)), pool_(std::move(pool)) {
     if (!pool_) pool_ = [this] { return questionRepo_.findAll(); };
-    roll_ = [] {
-        thread_local std::mt19937 gen{std::random_device{}()};
-        return std::uniform_int_distribution<int>(0, 99)(gen);
-    };
 }
 
 SurvivalEngine::Skill SurvivalEngine::skillOf(int characterId) {
@@ -16,7 +12,7 @@ SurvivalEngine::Skill SurvivalEngine::skillOf(int characterId) {
     if (auto c = charRepo_.findById(characterId)) {
         s.damagePct = c->damagePercent();
         s.pointsPct = c->pointsPercent();
-        s.dodgePct = c->dodgePercent();
+        s.shield = c->hasShield();
     }
     return s;
 }
@@ -28,7 +24,7 @@ EngineReply SurvivalEngine::fail(int status, const std::string& message) {
     return r;
 }
 
-// Soal yang sedang ditampilkan. Kunci jawaban TIDAK ikut.
+// Soal yang sedang ditampilkan. Kunci jawaban TIDAK ikut. Urutan pilihan dari seed tetap.
 nlohmann::json SurvivalEngine::questionView(const SurvivalRow& run, const Question& q) {
     auto opts = q.getOptions();
     std::sort(opts.begin(), opts.end(), [](const Option& a, const Option& b) { return a.getId() < b.getId(); });
@@ -49,7 +45,7 @@ nlohmann::json SurvivalEngine::questionView(const SurvivalRow& run, const Questi
         {"total", SurvivalRules::kRoundSize},
         {"damage_per_wrong", SurvivalRules::scaled(SurvivalRules::damageForRound(run.round), skill.damagePct)},
         {"points_per_correct", SurvivalRules::scaled(SurvivalRules::pointsPerCorrect(run.round), skill.pointsPct)},
-        {"dodge_percent", skill.dodgePct},
+        {"shield_ready", skill.shield && repo_.wrongInRound(run.id, run.round) == 0},   // perisai Mage utuh di ronde ini
         {"question_id", q.getId()},
         {"question_text", q.getQuestionText()},
         {"image_url", q.getImageUrl().empty() ? nlohmann::json(nullptr) : nlohmann::json(q.getImageUrl())},
@@ -68,7 +64,7 @@ nlohmann::json SurvivalEngine::checkpointView(const SurvivalRow& run, int heal) 
         {"max_hp", run.maxHp}, {"next_round", nextRound},
         {"next_damage_per_wrong", SurvivalRules::scaled(SurvivalRules::damageForRound(nextRound), skill.damagePct)},
         {"next_points_per_correct", SurvivalRules::scaled(SurvivalRules::pointsPerCorrect(nextRound), skill.pointsPct)},
-        {"dodge_percent", skill.dodgePct}
+        {"shield", skill.shield}
     };
 }
 
@@ -79,7 +75,8 @@ nlohmann::json SurvivalEngine::summary(const SurvivalRow& run, int coinsEarned) 
     };
 }
 
-// Poin yang aman (banked) menjadi skor dan koin 1:1. Hanya pemain yang login; tamu tidak masuk papan skor.
+// Berhenti di checkpoint: poin terkumpul (banked) menjadi skor dan koin 1:1. Mati: tanpa koin, EXP 50%.
+// Hanya pemain yang login; tamu tidak masuk papan skor.
 int SurvivalEngine::finish(SurvivalRow& run, const std::string& reason) {
     run.status = "over";
     run.endReason = reason;
@@ -100,7 +97,7 @@ std::optional<Question> SurvivalEngine::currentQuestion(const SurvivalRow& run) 
 }
 
 EngineReply SurvivalEngine::start(const std::string& ownerHash, int userId, const std::string& playerName,
-    int characterId, std::mt19937& rng) {
+                                  int characterId, std::mt19937& rng) {
     if (repo_.recentCount(ownerHash) >= RunEngine::kMaxStartsPer10Min)
         return fail(429, "Terlalu banyak permainan dimulai. Tunggu beberapa menit.");
     auto character = charRepo_.findById(characterId);
@@ -182,15 +179,15 @@ EngineReply SurvivalEngine::answer(const std::string& ownerHash, int runId, int 
 
     int answeredRound = run.round;
     int gained = 0, damage = 0;
-    bool dodged = false;
+    bool shieldBroken = false;
     std::string hitAnimation = "none";
     const Skill skill = skillOf(run.characterId);
     if (correct) {
         gained = SurvivalRules::scaled(SurvivalRules::pointsPerCorrect(run.round), skill.pointsPct);
         run.pouch += gained;
         run.correctTotal++;
-    } else if (skill.dodgePct > 0 && roll_() < skill.dodgePct) {
-        dodged = true;   // skill Archer: serangan meleset, HP tetap
+    } else if (skill.shield && repo_.wrongInRound(run.id, run.round) == 0) {
+        shieldBroken = true;   // skill Mage: perisai menahan serangan pertama yang salah di ronde ini, HP tetap
     } else {
         auto character = charRepo_.findById(run.characterId);
         if (character) {
@@ -207,7 +204,7 @@ EngineReply SurvivalEngine::answer(const std::string& ownerHash, int runId, int 
     r.body = {
         {"is_correct", correct}, {"timed_out", timedOut},
         {"correct_option_id", correctId}, {"correct_option_text", correctText},
-        {"damage_taken", damage}, {"dodged", dodged}, {"hp_after", run.hp}, {"hit_animation", hitAnimation},
+        {"damage_taken", damage}, {"shield_broken", shieldBroken}, {"hp_after", run.hp}, {"hit_animation", hitAnimation},
         {"points_gained", gained}, {"round", answeredRound}
     };
 
@@ -215,9 +212,12 @@ EngineReply SurvivalEngine::answer(const std::string& ownerHash, int runId, int 
     if (run.hp <= 0) {
         const int lost = run.banked + run.pouch;
         coins = finish(run, "dead");
+        const int exp = lost / 2;   // mati: tanpa koin, EXP level 50% (dibulatkan ke bawah), tetap masuk leaderboard
+        if (run.userId > 0 && exp > 0) repo_.saveScore(run.userId, run.playerName, exp, run.roundsCleared);
         r.body["finished"] = true;
         r.body["summary"] = summary(run, coins);
         r.body["summary"]["lost_points"] = lost;
+        r.body["summary"]["exp_earned"] = exp;
     } else if (run.pos >= SurvivalRules::kRoundSize) {
         run.banked += run.pouch;
         run.pouch = 0;

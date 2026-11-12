@@ -212,8 +212,8 @@ EngineReply SurvivalEngine::answer(const std::string& ownerHash, int runId, int 
     if (run.hp <= 0) {
         const int lost = run.banked + run.pouch;
         coins = finish(run, "dead");
-        const int exp = lost / 2;   // mati: tanpa koin, EXP level 50% (dibulatkan ke bawah), tetap masuk leaderboard
-        if (run.userId > 0 && exp > 0) repo_.saveScore(run.userId, run.playerName, exp, run.roundsCleared);
+        const int exp = lost / 2;   // mati: tanpa koin, EXP level 50% (dibulatkan ke bawah), selalu masuk leaderboard (skor boleh 0)
+        if (run.userId > 0) repo_.saveScore(run.userId, run.playerName, exp, run.roundsCleared);
         r.body["finished"] = true;
         r.body["summary"] = summary(run, coins);
         r.body["summary"]["lost_points"] = lost;

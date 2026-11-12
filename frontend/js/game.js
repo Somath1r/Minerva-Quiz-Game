@@ -662,15 +662,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     resultBanner.className = `result-banner ${dead ? 'defeat' : 'victory'}`;
     resultPose.src = dead ? 'assets/sprites/owl-sad.png' : 'assets/sprites/owl-happy.png';
     if (dead) {
-      resultSubtitle.textContent = s.lost_points > 0
-        ? `Kamu kalah di ronde ${s.rounds_cleared + 1}. ${s.saved ? `EXP level +${s.exp_earned} (50% dari ${s.lost_points} poin)` : 'Tamu tidak menyimpan EXP'}, tanpa koin. Berhenti di checkpoint untuk mengubah poin jadi koin.`
-        : 'Kamu kalah, jadi tidak ada poin yang tersimpan.';
+      resultSubtitle.textContent = `Kamu kalah di ronde ${s.rounds_cleared + 1}. ` + (!s.saved
+        ? 'Tamu tidak masuk papan peringkat dan tidak menyimpan EXP.'
+        : s.lost_points > 0
+          ? `Skor ${s.exp_earned} masuk papan peringkat dan menjadi EXP level (50% dari ${s.lost_points} poin), tanpa koin. Berhenti di checkpoint untuk mengubah poin jadi koin.`
+          : 'Skor 0 tetap masuk papan peringkat, tanpa koin.');
     } else {
       resultSubtitle.textContent = `${s.rounds_cleared} ronde selesai dengan ${s.score} poin.`;
     }
     const labels = resultModal.querySelectorAll('.stat-label');
     ['Skor', 'Ronde selesai', 'Koin'].forEach((t, i) => { labels[i].textContent = t; });
-    statFinalScore.textContent = s.score;
+    statFinalScore.textContent = dead && s.saved ? s.exp_earned : s.score;
     statFinalHp.textContent = s.rounds_cleared;
     statGameStatus.textContent = `+${s.coins_earned}`;
     resultModal.querySelectorAll('.review-section').forEach((el) => { el.hidden = true; });

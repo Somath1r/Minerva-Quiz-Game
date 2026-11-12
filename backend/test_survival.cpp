@@ -207,11 +207,12 @@ int main() {
     CHECK(!dead.contains("next_question") && !dead.contains("checkpoint"));
     CHECK(eng.stop(owner, run3).status == 409);
 
-    std::cout << "[TEST] 8. Mati di ronde 1 tanpa poin: tidak ada EXP dan tidak masuk papan..." << std::endl;
+    std::cout << "[TEST] 8. Mati di ronde 1 tanpa poin: EXP 0, tanpa koin, tetap masuk papan..."" << std::endl;
     auto s4 = eng.start(owner, userId, "Pemain", charId, rng);
     auto dead4 = playToDeath(eng, owner, s4.body["run_id"], s4.body["question"], rng);
     CHECK(dead4["finished"] == true && dead4["summary"]["score"] == 0 && dead4["summary"]["coins_earned"] == 0);
-    CHECK(repo.coins(userId) == 100);
+    CHECK(dead4["summary"]["exp_earned"] == 0 && dead4["summary"]["lost_points"] == 0);
+    CHECK(repo.coins(userId) == 100 && repo.totalPoints(userId) == 100 + 60);
 
     std::cout << "[TEST] 9. Papan skor survival..." << std::endl;
     auto top = repo.topScores(500);
@@ -221,7 +222,7 @@ int main() {
         if (top[i].playerName == "Pemain") ++mine;
         if (i > 0 && top[i - 1].score < top[i].score) sorted = false;
     }
-    CHECK(mine == 2 && sorted);   // berhenti (100) dan mati dengan EXP 60; mati tanpa poin tidak masuk
+    CHECK(mine == 3 && sorted);   // berhenti (100), mati dengan EXP 60, dan mati tanpa poin (skor 0)
 
     std::cout << "[TEST] 10. Waktu habis dihitung salah..." << std::endl;
     auto s5 = eng.start(owner, 0, "Waktu", charId, rng);

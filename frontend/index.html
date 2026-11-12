@@ -98,6 +98,28 @@
         </div>
       </li>
 
+  <div id="charModal" class="char-modal" hidden>
+    <div class="char-modal-box" role="dialog" aria-modal="true" aria-labelledby="cmName">
+      <button type="button" id="cmClose" class="char-modal-close" aria-label="Tutup">&#10005;</button>
+
+      <div class="cm-left">
+        <div class="cm-stage"><img id="cmImg" class="cm-img" alt="" width="140" height="140"></div>
+        <span id="cmType" class="char-type-badge"></span>
+      </div>
+
+      <div class="cm-right">
+        <h2 id="cmName"></h2>
+        <h3>Latar belakang</h3>
+        <p id="cmLore"></p>
+        <h3>Kemampuan</h3>
+        <p id="cmSkill"></p>
+        <ul id="cmSkillNums" class="cm-skill-nums"></ul>
+        <p class="cm-note">Kemampuan ini hanya berlaku di mode Survival.</p>
+        <button type="button" id="cmPick" class="mv-btn">Pilih karakter ini</button>
+      </div>
+    </div>
+  </div>
+
       <li class="mv-step">
         <span class="mv-num" aria-hidden="true">4</span>
         <div class="mv-step-body">
@@ -126,30 +148,7 @@
 
     </ol>
 
-    <footer class="mv-foot">Minerva Quiz Games, proyek praktikum Pemrograman Berorientasi Objek.</footer>
   </main>
-
-  <div id="charModal" class="char-modal" hidden>
-    <div class="char-modal-box" role="dialog" aria-modal="true" aria-labelledby="cmName">
-      <button type="button" id="cmClose" class="char-modal-close" aria-label="Tutup">&#10005;</button>
-
-      <div class="cm-left">
-        <div class="cm-stage"><img id="cmImg" class="cm-img" alt="" width="140" height="140"></div>
-        <span id="cmType" class="char-type-badge"></span>
-      </div>
-
-      <div class="cm-right">
-        <h2 id="cmName"></h2>
-        <h3>Latar belakang</h3>
-        <p id="cmLore"></p>
-        <h3>Kemampuan</h3>
-        <p id="cmSkill"></p>
-        <ul id="cmSkillNums" class="cm-skill-nums"></ul>
-        <p class="cm-note">Kemampuan ini hanya berlaku di mode Survival.</p>
-        <button type="button" id="cmPick" class="mv-btn">Pilih karakter ini</button>
-      </div>
-    </div>
-  </div>
 
   <script src="js/navbar.js" defer></script>
   <script src="js/rain-background.js" defer></script>

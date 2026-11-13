@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function startWalk() {
     stopWalk();
     if (reduceMotion || !WALK_ON) return;
-    enterAnim = enemySprite.animate([{ transform: 'translateX(320px)' }, { transform: 'none' }], { duration: 800, easing: 'steps(8, end)' });
+    enterAnim = enemySprite.animate([{ transform: 'translateX(320px)' }, { transform: 'none' }], { duration: 800, easing: 'ease-in-out' });
     battleArena.classList.add('is-walking');
     walkStep = 0;
     if (canWalk()) {
@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
     }
     enemyProjectile.style.opacity = '1';
-    const anim = enemyProjectile.animate(frames, { duration: ms(480), fill: 'forwards' });
+    const anim = enemyProjectile.animate(frames, { duration: ms(480), easing: 'ease-in-out', fill: 'forwards' });
     return { anim, done: anim.finished.catch(() => {}), x: x1, y: y1 };
   }
 
@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const x0 = c.left - a.left + c.width * 0.72, y0 = c.top - a.top + c.height * 0.45;
     const x1 = e.left - a.left + e.width * 0.3, y1 = e.top - a.top + e.height * 0.5;
     heroFx.style.width = `${f.w * u}px`; heroFx.style.height = `${f.h * u}px`;
-    characterSprite.animate(k.pose, { duration: ms(k.poseMs), easing: 'steps(4, end)' });
+    characterSprite.animate(k.pose, { duration: ms(k.poseMs), easing: 'ease-in-out' });
     await sleep(ms(130));
     const frames = Array.from({ length: N + 1 }, (_, i) => {
       const t = i / N;
@@ -395,13 +395,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     let n = 0;
     heroFx.src = f.src; heroFx.style.opacity = '1';
     const flick = setInterval(() => { heroFx.src = k.fx[++n % k.fx.length].src; }, 90);
-    const fly = heroFx.animate(frames, { duration: ms(k.ms), fill: 'forwards' });
+  const fly = heroFx.animate(frames, { duration: ms(k.ms), easing: 'ease-in-out', fill: 'forwards' });
     await fly.finished.catch(() => {});
     clearInterval(flick);
     heroFx.style.opacity = '0';
     fly.cancel();
     setImp('hurt');
-    enemySprite.animate([{ transform: 'none' }, { transform: 'translateX(9px)' }, { transform: 'translateX(-6px)' }, { transform: 'none' }], { duration: ms(260), easing: 'steps(4, end)' });
+    enemySprite.animate([{ transform: 'none' }, { transform: 'translateX(9px)' }, { transform: 'translateX(-6px)' }, { transform: 'none' }], { duration: ms(260), easing: 'ease-in-out' });
     puff(x1, y1);
   }
 
@@ -416,15 +416,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     battleArena.appendChild(el);
     return el;
   }
-  function coinBurst(x, y, k, n) {   // koin melompat dari peti sambil berputar
+  
+  function coinBurst(x, y, k, n) {   // koin melompat dari peti, melayang sebentar, lalu tertarik ke karakter seperti magnet
+    const a = battleArena.getBoundingClientRect(), c = characterSprite.getBoundingClientRect();
+    const tx = c.left - a.left + c.width / 2 - x, ty = c.top - a.top + c.height * 0.45 - y;
     for (let i = 0; i < n; i++) {
-      const w = 48 * k, dx = (i - (n - 1) / 2) * 34 * k, coin = fxImg(COIN[0], w, w, x - w / 2, y - w / 2);
+      const w = 48 * k, dx = (i - (n - 1) / 2) * 30 * k, coin = fxImg(COIN[0], w, w, x - w / 2, y - w / 2);
       let f = i;
       const spin = setInterval(() => { coin.src = COIN[++f % 4]; }, 90);
-      coin.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx / 2}px, ${-110 * k}px)`, opacity: 1, offset: .45 }, { transform: `translate(${dx}px, ${-20 * k}px)`, opacity: 0 }],
-        { duration: ms(900), easing: 'steps(9, end)', delay: ms(i * 50) }).finished.catch(() => {}).then(() => { clearInterval(spin); coin.remove(); });
+      coin.animate([
+        { transform: 'none', opacity: 1, offset: 0, easing: 'cubic-bezier(.2, .7, .3, 1)' },
+        { transform: `translate(${dx}px, ${-90 * k}px)`, opacity: 1, offset: .4 },
+        { transform: `translate(${dx}px, ${-90 * k}px)`, opacity: 1, offset: .5, easing: 'cubic-bezier(.6, 0, .9, .5)' },
+        { transform: `translate(${tx}px, ${ty}px) scale(.5)`, opacity: 1, offset: .95 },
+        { transform: `translate(${tx}px, ${ty}px) scale(.3)`, opacity: 0, offset: 1 }
+      ], { duration: ms(1500), delay: ms(i * 70) }).finished.catch(() => {}).then(() => {
+        clearInterval(spin); coin.remove(); sfx('coin');
+        characterSprite.animate([{ filter: 'brightness(1.8)' }, { filter: 'none' }], { duration: ms(220), easing: 'ease-out' });
+      });
     }
   }
+
   async function endScene(d) {
     if (d.status !== 'won' || !(d.score > 0)) return;   // karakter kalah atau salah semua: tanpa peti
     const u = parseFloat(getComputedStyle(battleArena).getPropertyValue('--u')) || 3, k = u / 3;
@@ -436,25 +448,26 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (character) characterSprite.src = character.sprite_win;
       characterSprite.className = 'character-sprite anim-victory-jump';
       setImp('hurt');
-      for (let i = 0; i < 3; i++) { enemySprite.style.filter = 'brightness(3)'; await sleep(90); enemySprite.style.filter = ''; await sleep(90); }
-      for (const [fx, fy] of [[.3, .6], [.7, .3], [.5, .55]]) { puff(ex + e.width * fx, ey + e.height * fy); await sleep(110); }
+      for (let i = 0; i < 3; i++) { enemySprite.style.filter = 'brightness(3)'; await sleep(150); enemySprite.style.filter = ''; await sleep(150); }
+      for (const [fx, fy] of [[.3, .6], [.7, .3], [.5, .55]]) { puff(ex + e.width * fx, ey + e.height * fy); await sleep(220); }
     } else {                // ada yang salah: imp kabur
       say('Imp kabur! Peti harta tertinggal.');
       enemySprite.style.scale = '1 1';   // berbalik membelakangi karakter
       let alt = false;
       const run = setInterval(() => setImp((alt = !alt) ? 'idle2' : 'idle'), 100);
-      await enemySprite.animate([{ transform: 'none' }, { transform: `translate(${a.width - ex}px, -14px)` }], { duration: ms(800), easing: 'steps(10, end)' }).finished.catch(() => {});
+      await enemySprite.animate([{ transform: 'none' }, { transform: `translate(${a.width - ex}px, -14px)` }], { duration: ms(1400), easing: 'ease-in-out' }).finished.catch(() => {});
       clearInterval(run);
     }
     enemySprite.style.visibility = 'hidden';
+    await sleep(ms(500));   // jeda sebelum peti datang
     const cw = 192 * k, ch = 144 * k;
     const chest = fxImg(CHEST[0], cw, ch, cx - cw / 2, ground - ch);
-    await chest.animate([{ transform: `translateY(${-70 * k}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms(350), easing: 'steps(5, end)' }).finished.catch(() => {});
+    await chest.animate([{ transform: `translateY(${-70 * k}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms(650), easing: 'ease-in-out' }).finished.catch(() => {});
     puff(cx, ground - 12 * k);
-    for (const src of CHEST.slice(1)) { await sleep(170); chest.src = src; }
+    for (const src of CHEST.slice(1)) { await sleep(300); chest.src = src; }
     if (d.survival) showFloat('Ronde bersih!', 'correct');   // koin survival baru jadi saat berhenti di checkpoint
     else if (d.coins_earned > 0) { coinBurst(cx, ground - ch * 0.55, k, 6); showFloat(`+${d.coins_earned} koin`, 'correct'); }
-    await sleep(1100);
+    await sleep(2300);
     if (d.survival) chest.remove();
   }
   function respawnImp() {   // ronde berikutnya: imp muncul lagi
@@ -464,7 +477,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const a = battleArena.getBoundingClientRect(), e = enemySprite.getBoundingClientRect();
     setImp('idle'); impBusy = false;
     enemySprite.style.visibility = '';
-    enemySprite.animate([{ opacity: 0, transform: 'translateY(-40px)' }, { opacity: 1, transform: 'none' }], { duration: ms(400), easing: 'steps(5, end)' });
+    enemySprite.animate([{ opacity: 0, transform: 'translateY(-40px)' }, { opacity: 1, transform: 'none' }], { duration: ms(400), easing: 'ease-in-out' });
     puff(e.left - a.left + e.width / 2, e.top - a.top + e.height * 0.6);
   }
 
@@ -510,7 +523,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     shieldImg.src = SHIELD[1].src;
     await sleep(ms(170));
     shieldImg.src = SHIELD[2].src;
-    await shieldImg.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: ms(420), easing: 'steps(5, end)' }).finished.catch(() => {});
+    await shieldImg.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: ms(420), easing: 'ease-in-out' }).finished.catch(() => {});
     setShield(false);
   }
   function syncShield() {   // dipanggil dari setShield, dan sekali lagi setelah gambar siap (soal pertama datang lebih dulu)
@@ -564,7 +577,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           characterSprite.onerror = () => { characterSprite.onerror = null; characterSprite.src = character.sprite_hit; characterSprite.className = 'character-sprite anim-ko-fall'; };
           characterSprite.className = 'character-sprite';
           characterSprite.src = ko;
-          characterSprite.animate([{ transform: 'translateY(-24px)' }, { transform: 'none' }], { duration: ms(300), easing: 'steps(4, end)' });
+          characterSprite.animate([{ transform: 'translateY(-24px)' }, { transform: 'none' }], { duration: ms(300), easing: 'ease-in-out' });
         } else characterSprite.className = 'character-sprite anim-ko-fall';
         return;
       }

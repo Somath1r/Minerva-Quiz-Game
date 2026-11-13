@@ -22,7 +22,7 @@
 .hp-text { font-size: 18px; }
 .hp-bar-frame { height: 28px; padding: 3px; background: var(--mv-bg); border: 3px solid var(--mv-edge); }
 .hp-bar-fill {
-  height: 100%; background-color: var(--mv-gold); transition: width .5s steps(10);
+  height: 100%; background-color: var(--mv-gold); transition: width .5s ease-in-out;
   background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(14, 26, 28, .55) 9px 12px);
 }
 .hp-bar-fill.hp-mid { background-color: var(--mv-gold-dk); }
@@ -42,12 +42,12 @@
 .bg-city {
   bottom: calc(var(--u) * -15); height: calc(var(--u) * 92);
   background-image: url("../assets/bg/city.png"); background-size: calc(var(--u) * 478) auto;
-  animation: bg-scroll-city 34s steps(478) infinite paused;
+  animation: bg-scroll-city 34s linear infinite paused;
 }
 .bg-ground {
   bottom: 0; height: calc(var(--u) * 15);
   background-image: url("../assets/bg/ground.png"); background-size: calc(var(--u) * 476) auto;
-  animation: bg-scroll-ground 14s steps(476) infinite paused;
+  animation: bg-scroll-ground 14s linear infinite paused;
 }
 .battle-arena.is-walking .bg-city, .battle-arena.is-walking .bg-ground { animation-play-state: running; }
 @keyframes bg-scroll-city { to { background-position-x: calc(var(--u) * -478); } }
@@ -72,10 +72,10 @@
   position: absolute; z-index: 5; top: 16px; left: 50%; margin-left: -80px; width: 160px; text-align: center;
   font: 700 26px var(--mv-head); text-shadow: 0 3px 0 var(--mv-bg); opacity: 0; pointer-events: none;
 }
-.damage-text { color: var(--mv-red); animation: float-up .9s steps(6, end) forwards; }
-.correct-text { color: var(--mv-gold); animation: float-up .9s steps(6, end) forwards; }
-.shield-text { color: #9fe3d6; animation: float-up .9s steps(6, end) forwards; }
-.anim-shield-break { animation: char-shield-break .6s steps(6, end); }
+.damage-text { color: var(--mv-red); animation: float-up .9s ease-in-out forwards; }
+.correct-text { color: var(--mv-gold); animation: float-up .9s ease-in-out forwards; }
+.shield-text { color: #9fe3d6; animation: float-up .9s ease-in-out forwards; }
+.anim-shield-break { animation: char-shield-break .6s ease-in-out; }
 @keyframes char-shield-break { 0%, 100% { filter: none; } 30%, 70% { filter: brightness(1.8) saturate(.4); } }
 .shield-chip { margin-left: 8px; color: #9fe3d6; }
 @keyframes float-up {
@@ -86,7 +86,7 @@
 }
 
 /* animasi karakter (dipicu respons jawaban, bukan berulang) */
-.anim-shake-hit { animation: char-hit-shake .5s steps(1, end); }
+.anim-shake-hit { animation: char-hit-shake .5s ease-in-out; }
 @keyframes char-hit-shake {
   0% { transform: none; filter: none; }
   20% { transform: translateX(-12px); filter: brightness(2.2); }
@@ -95,17 +95,17 @@
   80% { transform: translateX(4px); }
   100% { transform: none; filter: none; }
 }
-.anim-knight-shield-block { animation: knight-block .6s steps(1, end); }
+.anim-knight-shield-block { animation: knight-block .6s ease-in-out; }
 @keyframes knight-block { 0% { transform: none; } 25% { transform: translateX(-10px) scale(1.12); } 50% { transform: translateX(4px) scale(.96); } 100% { transform: none; } }
-.anim-archer-dodge-recoil { animation: archer-recoil .6s steps(1, end); }
+.anim-archer-dodge-recoil { animation: archer-recoil .6s ease-in-out; }
 @keyframes archer-recoil { 0% { transform: none; } 25% { transform: translate(15px, -8px) rotate(8deg); } 60% { transform: translate(-6px, 4px) rotate(-4deg); } 100% { transform: none; } }
-.anim-mage-barrier-shatter { animation: mage-shatter .6s steps(1, end); }
+.anim-mage-barrier-shatter { animation: mage-shatter .6s ease-in-out; }
 @keyframes mage-shatter { 0% { transform: none; } 20% { transform: scale(1.18); } 40% { transform: translateY(6px) scale(.92); filter: brightness(2); } 100% { transform: none; } }
-.anim-victory-jump { animation: char-victory .8s steps(4, end) 2; }
+.anim-victory-jump { animation: char-victory .8s ease-in-out 2; }
 @keyframes char-victory { 0% { transform: translateY(0); } 50% { transform: translateY(-20px); } 100% { transform: translateY(0); } }
-.anim-hurt-victory { animation: char-hurt .8s steps(4, end) 2; }
+.anim-hurt-victory { animation: char-hurt .8s ease-in-out 2; }
 @keyframes char-hurt { 0%, 100% { transform: rotate(-5deg); } 50% { transform: translateY(5px) rotate(5deg); } }
-.anim-ko-fall { animation: char-ko .9s steps(6, end) forwards; }
+.anim-ko-fall { animation: char-ko .9s ease-in-out forwards; }
 @keyframes char-ko { 0% { transform: none; } 40% { transform: rotate(-25deg) translateY(-10px); } 100% { transform: rotate(-90deg) translateY(35px) scale(.85); filter: grayscale(1) brightness(.6); } }
 
 /* kotak soal */

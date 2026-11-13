@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const LEAD = {
     classic: 'Sepuluh skor tertinggi untuk setiap tema kuis.',
-    survival: 'Sepuluh skor survival tertinggi. Soalnya dari semua tema, dan hanya poin yang sudah aman yang dihitung.'
+    survival: 'Sepuluh skor survival tertinggi dari semua tema. Berhenti di checkpoint menghitung poin yang sudah aman, kalah menghitung 50% poin yang terkumpul.'
   };
   let mode = new URLSearchParams(location.search).get('mode') === 'survival' ? 'survival' : 'classic';
 

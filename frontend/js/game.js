@@ -13,7 +13,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   let character = null;
   let current = null;          // soal yang sedang tampil
   let busy = false;
-  let roundWrong = 0;          // jawaban salah di ronde survival ini (0 = ronde bersih)
+  let roundWrong = 0;       // jawaban salah di ronde survival ini (0 = ronde bersih)
+  let shieldOn = false, shieldReady = false;   // perisai Mage: status, dan apakah gambarnya sudah siap dibuat      
   let deadline = 0;
   let limitMs = 1;
   let tick = null;
@@ -339,7 +340,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // ---------- Serangan karakter: sprite piksel digambar dari kode, tanpa berkas gambar ----------
-  const PAL = { o: '#141024', w: '#f4edd9', s: '#a8bccc', y: '#ffd23f', a: '#de9324', r: '#c2461f', b: '#8a5a2b' };
+  const PAL = { o: '#141024', w: '#f4edd9', s: '#a8bccc', y: '#ffd23f', a: '#de9324', r: '#c2461f', b: '#8a5a2b', T: '#2f9d8a', M: '#7ee8c8', D: '#185860' };
   function pixels(rows) {
     const c = document.createElement('canvas');
     c.width = rows[0].length; c.height = rows.length;
@@ -348,12 +349,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     return { src: c.toDataURL(), w: c.width, h: c.height };
   }
   function crescent() {   // gelombang tebasan, cembung ke kanan
-    const W = 15, H = 23, on = (x, y) => Math.hypot(x - 1, y - 11) <= 12.5 && Math.hypot(x + 7, y - 11) > 12.5;
+    const W = 27, H = 31, rot = -0.45, co = Math.cos(rot), si = Math.sin(rot);   // dimiringkan, nada teal seperti permata
+    const on = (x, y) => { const u = x - 13, v = y - 15, px = u * co + v * si + 5, py = -u * si + v * co + 11; return Math.hypot(px - 1, py - 11) <= 12.5 && Math.hypot(px + 7, py - 11) > 12.5; };
     const gap = (x, y) => x < 0 || x >= W || y < 0 || y >= H || !on(x, y);
     return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => {
       if (!on(x, y)) return '.';
-      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => gap(x + dx, y + dy))) return 'o';
-      return gap(x - 1, y) || gap(x - 2, y) ? 'w' : 's';
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => gap(x + dx, y + dy))) return 'D';
+      return gap(x - 1, y) || gap(x - 2, y) ? 'w' : gap(x - 3, y) || gap(x - 4, y) ? 'M' : 'T';
     }).join(''));
   }
   function fireball(f) {   // bola api dengan ekor, dua bingkai bergoyang
@@ -466,6 +468,58 @@ document.addEventListener('DOMContentLoaded', async () => {
     puff(e.left - a.left + e.width / 2, e.top - a.top + e.height * 0.6);
   }
 
+  // ---------- Perisai Mage: cincin teal di sekeliling karakter, retak lalu pecah saat menahan serangan ----------
+  const SH = { w: 90, h: 96, cx: 44.5, cy: 48 };   // kanvas (piksel seni) dan pusat cincin
+  function shieldFrame(f) {   // f: 0 utuh, 1 retak, 2 pecah
+    const rows = Array.from({ length: SH.h }, () => Array(SH.w).fill('.'));
+    const gapDeg = (deg, to) => Math.abs(((deg - to + 540) % 360) - 180);
+    for (let y = 0; y < SH.h; y++) for (let x = 0; x < SH.w; x++) {
+      const e = Math.hypot((x - SH.cx) / 25, (y - SH.cy) / 29);
+      if (e > 1 || e < 0.88) continue;
+      const a = Math.atan2(y - SH.cy, x - SH.cx), deg = a * 180 / Math.PI;
+      let ch = a < -1.57 ? 'M' : a > 0 && a < 1.57 ? 'D' : 'T';
+      if ([0, 1, 2, 3, 4, 5].some((k) => gapDeg(deg, k * 60) < 2.5)) ch = 'y';
+      let px = x, py = y;
+      if (f === 1) { if ([-50, 140].some((t) => gapDeg(deg, t) < 1.5)) continue; if ([-50, 140].some((t) => gapDeg(deg, t) < 3)) ch = 'w'; }
+      if (f === 2) {
+        const bin = Math.floor((deg + 180) / 36);
+        if ((bin * 7) % 3 === 0 || (x * 7 + y * 13) % 5 === 0) continue;
+        const mid = (bin * 36 + 18 - 180) * Math.PI / 180;
+        px = x + Math.round(9 * Math.cos(mid)); py = y + Math.round(9 * Math.sin(mid));
+        if (px < 0 || px >= SH.w || py < 0 || py >= SH.h) continue;
+      }
+      rows[py][px] = ch;
+    }
+    return rows.map((row) => row.join(''));
+  }
+  const SHIELD = [0, 1, 2].map((f) => pixels(shieldFrame(f)));
+  const shieldImg = document.createElement('img');
+  shieldImg.alt = ''; shieldImg.setAttribute('aria-hidden', 'true');
+  Object.assign(shieldImg.style, { position: 'absolute', zIndex: 2, left: 0, top: 0, display: 'none', pointerEvents: 'none', imageRendering: 'pixelated' });
+  battleArena.appendChild(shieldImg);
+  function placeShield() {   // cincin dipusatkan pada karakter
+    const u = parseFloat(getComputedStyle(battleArena).getPropertyValue('--u')) || 3;
+    const a = battleArena.getBoundingClientRect(), c = characterSprite.getBoundingClientRect();
+    shieldImg.style.width = `${SH.w * u}px`; shieldImg.style.height = `${SH.h * u}px`;
+    shieldImg.style.left = `${c.left - a.left + c.width / 2 - SH.cx * u}px`; shieldImg.style.top = `${c.top - a.top + c.height / 2 - SH.cy * u}px`;
+  }
+  characterSprite.addEventListener('load', () => { if (shieldOn) placeShield(); });
+  window.addEventListener('resize', () => { if (shieldOn) placeShield(); });
+  async function shieldBreak() {
+    const chip = $('shieldChip'); if (chip) chip.hidden = true;
+    shieldImg.src = SHIELD[1].src;
+    await sleep(ms(170));
+    shieldImg.src = SHIELD[2].src;
+    await shieldImg.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: ms(420), easing: 'steps(5, end)' }).finished.catch(() => {});
+    setShield(false);
+  }
+  function syncShield() {   // dipanggil dari setShield, dan sekali lagi setelah gambar siap (soal pertama datang lebih dulu)
+    if (!shieldReady) return;
+    if (shieldOn) { shieldImg.src = SHIELD[0].src; placeShield(); shieldImg.style.display = ''; } else shieldImg.style.display = 'none';
+  }
+  shieldReady = true;
+  syncShield();
+
   async function animate(d, timedOut) {
     if (d.is_correct) {
       impBusy = true;
@@ -490,7 +544,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (d.shield_broken) {   // skill perisai: serangan ditahan, perisai pecah, HP tidak berubah
         characterSprite.className = 'character-sprite anim-shield-break';
         showFloat('Perisai pecah!', 'shield');
-        setShield(false);
+        shieldBreak();
         puff(shot.x, shot.y);
         await sleep(1000);
         characterSprite.className = 'character-sprite';
@@ -519,7 +573,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (character) characterSprite.src = character.sprite_idle;
   }
 
-  function setShield(on) { const el = $('shieldChip'); if (el) el.hidden = !on; }
+  function setShield(on) {
+    const el = $('shieldChip'); if (el) el.hidden = !on;
+    shieldOn = on;
+    syncShield();
+  }
 
   function updateHp(hp) {
     hp = Math.max(0, hp);

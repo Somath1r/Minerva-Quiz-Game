@@ -20,6 +20,10 @@ std::unique_ptr<Character> CharacterFactory::create(
         return std::make_unique<Archer>(id, name, spriteIdle, spriteHit, spriteWin, hp);
     } else if (lowerType == "mage") {
         return std::make_unique<Mage>(id, name, spriteIdle, spriteHit, spriteWin, hp);
+    } else if (lowerType == "angel") {
+        return std::make_unique<Angel>(id, name, spriteIdle, spriteHit, spriteWin, hp);
+    } else if (lowerType == "demon") {
+        return std::make_unique<Demon>(id, name, spriteIdle, spriteHit, spriteWin, hp);
     }
 
     // Default fallback jika tipe tidak dikenali: gunakan Archer (damage standar)

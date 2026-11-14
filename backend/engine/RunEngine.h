@@ -34,7 +34,7 @@ public:
     static int timeLimitSeconds(const std::string& difficulty);   // 20 / 30 / 45
     static constexpr long long kGraceMs = 2000;                   // toleransi jaringan
     static constexpr int kClassicPointsPerCoin = 2;               // skor klasik dibagi ini = koin
-    static constexpr int kMaxStartsPer10Min = 30;                // batas permainan baru per sesi login
+    static constexpr int kMaxStartsPer10Min = 30;                 // batas permainan baru per sesi login
 
     explicit RunEngine(Clock clock = systemNowMs) : clock_(std::move(clock)) {}
 
@@ -47,6 +47,7 @@ public:
 private:
     nlohmann::json questionView(const RunRow& run, const Question& q) const;
     static EngineReply fail(int status, const std::string& message);
+    int maxHpOf(int characterId);   // HP penuh karakter (100, Demon 125)
 
     Clock clock_;
     CharacterRepository charRepo_;

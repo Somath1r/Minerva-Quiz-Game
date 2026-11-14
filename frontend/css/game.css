@@ -36,6 +36,18 @@
   box-shadow: 0 -3px 0 0 var(--mv-edge), 0 3px 0 0 var(--mv-edge), -3px 0 0 0 var(--mv-edge), 3px 0 0 0 var(--mv-edge);
 }
 
+.sound-btn {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  color: var(--mv-ink); background: var(--mv-panel-2); border: 0; cursor: pointer;
+  box-shadow: 0 -2px 0 0 var(--mv-edge), 0 2px 0 0 var(--mv-edge), -2px 0 0 0 var(--mv-edge), 2px 0 0 0 var(--mv-edge);
+}
+.sound-btn svg { width: 28px; height: 24px; }
+.sound-btn:hover { background: var(--mv-line); }
+.sound-btn:focus-visible { outline: 2px solid var(--mv-gold); outline-offset: 3px; }
+.sound-btn.is-off { color: var(--mv-faint); }
+.skip-btn { top: auto; bottom: 30px; }
+.skip-btn[hidden] { display: none; }
+
 /* latar tiga lapis: langit diam, kota gulir pelan, tanah gulir lebih cepat; gulir maju satu piksel seni per langkah */
 .bg-layer { position: absolute; left: 0; right: 0; z-index: 0; background-repeat: repeat-x; image-rendering: pixelated; pointer-events: none; }
 .bg-sky { top: 0; bottom: 0; background-image: url("../assets/bg/sky.png"); background-size: calc(var(--u) * 238) auto; background-position: 0 calc(var(--u) * -7); }
@@ -175,6 +187,8 @@
 }
 @media (max-width: 520px) {
   .gm-main { padding-top: 20px; }
+  .sound-btn { left: auto; right: 8px; top: 8px; transform: none; }
+  .skip-btn { left: auto; right: 60px; top: 8px; bottom: auto; }
   .battle-arena { --u: 2px; height: 190px; padding: 0 12px 16px; }
   .character-stage { width: 120px; height: 132px; }
   .character-sprite { width: 104px; height: 104px; }

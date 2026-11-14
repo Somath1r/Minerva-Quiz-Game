@@ -4,6 +4,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
   let characters = [];
+  let shopInfo = {};   // id barang toko -> {owned, price}; kosong untuk tamu
   let quizzes = [];
   let selectedCharacterId = null;
 
@@ -69,6 +70,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('cmType').className = card.querySelector('.char-type-badge').className;
     document.getElementById('cmLore').textContent = CHARACTER_LORE[type] || 'Kisah karakter ini belum ditulis.';
     document.getElementById('cmSkill').textContent = char.special_trait || 'Karakter Tangguh';
+    const ic = document.getElementById('cmSkillIcon');
+    ic.onerror = () => { ic.hidden = true; };
+    ic.onload = () => { ic.hidden = false; };
+    ic.hidden = true; ic.src = `assets/skills/${type}.png`;
     const sk = char.skill || {};
     const nums = [];
     if (sk.damage_percent && sk.damage_percent !== 100) nums.push(`Damage diterima ${sk.damage_percent > 100 ? '+' : ''}${sk.damage_percent - 100}%`);
@@ -102,6 +107,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch('/api/characters');
       if (!res.ok) throw new Error('Gagal mengambil data karakter');
       characters = await res.json();
+      try {   // kepemilikan karakter toko; tamu (401) dianggap belum punya
+        const s = await fetch('/api/shop');
+        if (s.ok) shopInfo = Object.fromEntries((await s.json()).items.map((it) => [it.id, it]));
+      } catch (e) { /* tanpa toko: karakter premium tetap terkunci */ }
       renderCharacters();
     } catch (err) {
       console.error(err);
@@ -113,21 +122,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderCharacters() {
     characterListEl.innerHTML = '';
-    characters.forEach((char, index) => {
+    const usable = (c) => !c.premium || !!(shopInfo[c.shop_id] && shopInfo[c.shop_id].owned);
+    const firstId = (characters.find(usable) || {}).id;
+    characters.forEach((char) => {
+      const open = usable(char), index = char.id === firstId ? 0 : -1;
       const card = document.createElement('div');
-      card.className = `character-card ${index === 0 ? 'selected' : ''}`;
+      card.className = `character-card ${index === 0 ? 'selected' : ''} ${open ? '' : 'locked'}`;
       card.dataset.id = char.id;
 
       if (index === 0) selectedCharacterId = char.id;
+      const price = shopInfo[char.shop_id] ? `${shopInfo[char.shop_id].price} koin` : '';
 
       card.innerHTML = `
-        <button type="button" class="char-pick" aria-pressed="${index === 0}">
+        <button type="button" class="char-pick" aria-pressed="${index === 0}"${open ? '' : ' aria-disabled="true" tabindex="-1"'}>
           <span class="char-avatar-box">
             <img src="${escapeHtml(char.sprite_idle)}" alt="" width="120" height="120">
           </span>
           <span class="char-name">${escapeHtml(char.name)}</span>
           <span class="char-type-badge">${escapeHtml(String(char.type).toUpperCase())}</span>
         </button>
+        ${open ? '' : `<a class="char-lock" href="shop.html">${price ? `Terkunci. Beli di Toko, ${price}` : 'Terkunci. Masuk lalu beli di Toko'}</a>`}
         <button type="button" class="btn-detail" aria-label="Detail ${escapeHtml(char.name)}">Detail</button>
       `;
       const avatarImg = card.querySelector('img');
@@ -138,6 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       card.addEventListener('click', () => {
+        if (!open) return;   // karakter terkunci tidak bisa dipilih; tautan toko tetap bisa diklik
         document.querySelectorAll('.character-card').forEach(c => {
           c.classList.remove('selected');
           c.querySelector('.char-pick').setAttribute('aria-pressed', 'false');
@@ -233,4 +248,4 @@ document.addEventListener('DOMContentLoaded', () => {
   // Jalankan inisialisasi awal
   loadCharacters();
   loadQuizzes();
-});
+});

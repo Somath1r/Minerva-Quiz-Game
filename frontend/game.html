@@ -48,6 +48,8 @@
       <img id="impactDust" class="impact-dust" alt="" hidden>
       <div id="floatingIndicator" class="floating-indicator" aria-live="polite"></div>
       <img id="enemySprite" class="enemy-sprite" src="assets/sprites/imp_idle.png" alt="Musuh dengan ketapel">
+      <button type="button" id="soundBtn" class="sound-btn" aria-label="Suara hidup, tekan untuk mematikan" title="Suara hidup, tekan untuk mematikan"></button>
+      <button type="button" id="skipBtn" class="sound-btn skip-btn" aria-label="Lewati adegan" title="Lewati adegan" hidden></button>
     </div>
 
     <section class="question-box" id="questionContainer" aria-live="polite">
@@ -120,6 +122,7 @@
   </div>
 
   <script src="js/navbar.js" defer></script>
+  <script src="js/audio.js"></script>
   <script src="js/game.js"></script>
 </body>
 

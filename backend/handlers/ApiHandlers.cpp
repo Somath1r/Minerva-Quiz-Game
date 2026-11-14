@@ -8,41 +8,42 @@
 #include "../services/ImageStore.h"
 #include "../config.h"
 
-namespace QuizGame
-{
+namespace QuizGame {
 
-    void ApiHandlers::registerRoutes(httplib::Server &svr, AuthGuard &guard)
-    {
-        // -----------------------------------------------------------------
-        // 1. ENDPOINT KARAKTER
-        // -----------------------------------------------------------------
-        svr.Get("/api/characters", [](const httplib::Request &, httplib::Response &res)
-                {
+void ApiHandlers::registerRoutes(httplib::Server& svr, AuthGuard& guard) {
+    // -----------------------------------------------------------------
+    // 1. ENDPOINT KARAKTER
+    // -----------------------------------------------------------------
+    svr.Get("/api/characters", [](const httplib::Request&, httplib::Response& res) {
         CharacterRepository repo;
         auto characters = repo.findAll();
         nlohmann::json arr = nlohmann::json::array();
         for (const auto& c : characters) {
-            arr.push_back(c->toJson());
+            auto j = c->toJson();
+            const ShopItem* shopItem = ShopCatalog::findCharacter(c->getType());
+            j["premium"] = shopItem != nullptr;   // true = harus dibeli di toko (cek kepemilikan lewat GET /api/shop)
+            j["shop_id"] = shopItem ? nlohmann::json(shopItem->id) : nlohmann::json(nullptr);
+            arr.push_back(j);
         }
-        res.set_content(arr.dump(2), "application/json"); });
+        res.set_content(arr.dump(2), "application/json");
+    });
 
-        // -----------------------------------------------------------------
-        // 2. ENDPOINT KUIS (ADMIN CRUD)
-        // -----------------------------------------------------------------
-        // GET /api/quizzes -> Ambil seluruh kuis
-        svr.Get("/api/quizzes", [](const httplib::Request &req, httplib::Response &res)
-                {
+    // -----------------------------------------------------------------
+    // 2. ENDPOINT KUIS (ADMIN CRUD)
+    // -----------------------------------------------------------------
+    // GET /api/quizzes -> Ambil seluruh kuis
+    svr.Get("/api/quizzes", [](const httplib::Request&, httplib::Response& res) {
         QuizRepository repo;
         auto quizzes = repo.findAll();
         nlohmann::json arr = nlohmann::json::array();
         for (const auto& q : quizzes) {
             arr.push_back(q.toJson());
         }
-        res.set_content(arr.dump(2), "application/json"); });
+        res.set_content(arr.dump(2), "application/json");
+    });
 
-        // POST /api/quizzes -> Tambah kuis baru
-        svr.Post("/api/quizzes", [&guard](const httplib::Request &req, httplib::Response &res)
-                 {
+    // POST /api/quizzes -> Tambah kuis baru
+    svr.Post("/api/quizzes", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         try {
             nlohmann::json body = nlohmann::json::parse(req.body);
@@ -67,11 +68,11 @@ namespace QuizGame
         } catch (const std::exception& e) {
             res.status = 400;
             res.set_content("{\"error\":\"Format JSON tidak valid.\"}", "application/json");
-        } });
+        }
+    });
 
-        // PUT /api/quizzes/:id -> Update kuis
-        svr.Put(R"(/api/quizzes/(\d+))", [&guard](const httplib::Request &req, httplib::Response &res)
-                {
+    // PUT /api/quizzes/:id -> Update kuis
+    svr.Put(R"(/api/quizzes/(\d+))", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         try {
             int quizId = std::stoi(req.matches[1]);
@@ -106,11 +107,11 @@ namespace QuizGame
         } catch (const std::exception& e) {
             res.status = 400;
             res.set_content("{\"error\":\"Format request tidak valid.\"}", "application/json");
-        } });
+        }
+    });
 
-        // DELETE /api/quizzes/:id -> Hapus kuis
-        svr.Delete(R"(/api/quizzes/(\d+))", [&guard](const httplib::Request &req, httplib::Response &res)
-                   {
+    // DELETE /api/quizzes/:id -> Hapus kuis
+    svr.Delete(R"(/api/quizzes/(\d+))", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         int quizId = std::stoi(req.matches[1]);
         QuizRepository repo;
@@ -119,14 +120,14 @@ namespace QuizGame
         } else {
             res.status = 404;
             res.set_content("{\"error\":\"Kuis tidak ditemukan atau gagal dihapus.\"}", "application/json");
-        } });
+        }
+    });
 
-        // -----------------------------------------------------------------
-        // 3. ENDPOINT PERTANYAAN (QUESTIONS)
-        // -----------------------------------------------------------------
-        // GET /api/quizzes/:id/questions -> List pertanyaan & opsi (lengkap untuk admin)
-        svr.Get(R"(/api/quizzes/(\d+)/questions)", [&guard](const httplib::Request &req, httplib::Response &res)
-                {
+    // -----------------------------------------------------------------
+    // 3. ENDPOINT PERTANYAAN (QUESTIONS)
+    // -----------------------------------------------------------------
+    // GET /api/quizzes/:id/questions -> List pertanyaan & opsi (lengkap untuk admin)
+    svr.Get(R"(/api/quizzes/(\d+)/questions)", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         int quizId = std::stoi(req.matches[1]);
         QuestionRepository repo;
@@ -136,11 +137,11 @@ namespace QuizGame
         for (const auto& q : questions) {
             arr.push_back(q.toJson(true)); // Include answers for admin
         }
-        res.set_content(arr.dump(2), "application/json"); });
+        res.set_content(arr.dump(2), "application/json");
+    });
 
-        // POST /api/quizzes/:id/questions -> Tambah pertanyaan dan opsi sekaligus
-        svr.Post(R"(/api/quizzes/(\d+)/questions)", [&guard](const httplib::Request &req, httplib::Response &res)
-                 {
+    // POST /api/quizzes/:id/questions -> Tambah pertanyaan dan opsi sekaligus
+    svr.Post(R"(/api/quizzes/(\d+)/questions)", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         try {
             int quizId = std::stoi(req.matches[1]);
@@ -215,11 +216,11 @@ namespace QuizGame
         } catch (const std::exception& e) {
             res.status = 400;
             res.set_content("{\"error\":\"Format JSON tidak valid.\"}", "application/json");
-        } });
+        }
+    });
 
-        // POST /api/quizzes/:id/import -> Impor banyak soal sekaligus (semua valid atau tidak ada yang masuk)
-        svr.Post(R"(/api/quizzes/(\d+)/import)", [&guard](const httplib::Request &req, httplib::Response &res)
-                 {
+    // POST /api/quizzes/:id/import -> Impor banyak soal sekaligus (semua valid atau tidak ada yang masuk)
+    svr.Post(R"(/api/quizzes/(\d+)/import)", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         auto fail = [&res](int status, const std::string& msg) {
             res.status = status;
@@ -286,10 +287,11 @@ namespace QuizGame
             res.set_content(nlohmann::json{{"imported", savedIds.size()}}.dump(), "application/json");
         } catch (const std::exception&) {
             fail(400, "Format JSON tidak valid.");
-        } });
-        // PUT /api/questions/:id -> Update teks pertanyaan
-        svr.Put(R"(/api/questions/(\d+))", [&guard](const httplib::Request &req, httplib::Response &res)
-                {
+        }
+    });
+
+    // PUT /api/questions/:id -> Update teks pertanyaan
+    svr.Put(R"(/api/questions/(\d+))", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         try {
             int qId = std::stoi(req.matches[1]);
@@ -335,12 +337,12 @@ namespace QuizGame
         } catch (const std::exception& e) {
             res.status = 400;
             res.set_content("{\"error\":\"Format data tidak valid.\"}", "application/json");
-        } });
+        }
+    });
 
-        // POST /api/uploads/image -> Unggah gambar soal (admin). Body = isi berkas mentah.
-        // Jenis file dicek dari isinya; balasan: {"image_url": "uploads/<hex>.<ext>"}
-        svr.Post("/api/uploads/image", [&guard](const httplib::Request &req, httplib::Response &res)
-                 {
+    // POST /api/uploads/image -> Unggah gambar soal (admin). Body = isi berkas mentah.
+    // Jenis file dicek dari isinya; balasan: {"image_url": "uploads/<hex>.<ext>"}
+    svr.Post("/api/uploads/image", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         std::string error;
         const std::string path = ImageStore::save(
@@ -351,11 +353,11 @@ namespace QuizGame
             return;
         }
         res.status = 201;
-        res.set_content(nlohmann::json{{"image_url", path}}.dump(), "application/json"); });
+        res.set_content(nlohmann::json{{"image_url", path}}.dump(), "application/json");
+    });
 
-        // DELETE /api/questions/:id -> Hapus pertanyaan
-        svr.Delete(R"(/api/questions/(\d+))", [&guard](const httplib::Request &req, httplib::Response &res)
-                   {
+    // DELETE /api/questions/:id -> Hapus pertanyaan
+    svr.Delete(R"(/api/questions/(\d+))", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         int qId = std::stoi(req.matches[1]);
         QuestionRepository repo;
@@ -364,14 +366,14 @@ namespace QuizGame
         } else {
             res.status = 404;
             res.set_content("{\"error\":\"Pertanyaan tidak ditemukan.\"}", "application/json");
-        } });
+        }
+    });
 
-        // -----------------------------------------------------------------
-        // 4. ENDPOINT PILIHAN JAWABAN (OPTIONS)
-        // -----------------------------------------------------------------
-        // POST /api/questions/:id/options -> Tambah opsi ke pertanyaan
-        svr.Post(R"(/api/questions/(\d+)/options)", [&guard](const httplib::Request &req, httplib::Response &res)
-                 {
+    // -----------------------------------------------------------------
+    // 4. ENDPOINT PILIHAN JAWABAN (OPTIONS)
+    // -----------------------------------------------------------------
+    // POST /api/questions/:id/options -> Tambah opsi ke pertanyaan
+    svr.Post(R"(/api/questions/(\d+)/options)", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         try {
             int qId = std::stoi(req.matches[1]);
@@ -405,11 +407,11 @@ namespace QuizGame
         } catch (const std::exception& e) {
             res.status = 400;
             res.set_content("{\"error\":\"Format JSON tidak valid.\"}", "application/json");
-        } });
+        }
+    });
 
-        // PUT /api/options/:id -> Update opsi jawaban
-        svr.Put(R"(/api/options/(\d+))", [&guard](const httplib::Request &req, httplib::Response &res)
-                {
+    // PUT /api/options/:id -> Update opsi jawaban
+    svr.Put(R"(/api/options/(\d+))", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         try {
             int optId = std::stoi(req.matches[1]);
@@ -440,11 +442,11 @@ namespace QuizGame
         } catch (const std::exception& e) {
             res.status = 400;
             res.set_content("{\"error\":\"Format JSON tidak valid.\"}", "application/json");
-        } });
+        }
+    });
 
-        // DELETE /api/options/:id -> Hapus opsi jawaban
-        svr.Delete(R"(/api/options/(\d+))", [&guard](const httplib::Request &req, httplib::Response &res)
-                   {
+    // DELETE /api/options/:id -> Hapus opsi jawaban
+    svr.Delete(R"(/api/options/(\d+))", [&guard](const httplib::Request& req, httplib::Response& res) {
         if (!guard.requireAdmin(req, res)) return;   // hanya admin
         int optId = std::stoi(req.matches[1]);
         OptionRepository optRepo;
@@ -468,14 +470,14 @@ namespace QuizGame
         } else {
             res.status = 500;
             res.set_content("{\"error\":\"Gagal menghapus opsi.\"}", "application/json");
-        } });
+        }
+    });
 
-        // -----------------------------------------------------------------
-        // 5. ENDPOINT GAMEPLAY (AMAN DARI CHEAT - TIDAK MENGIRIM KUNCI JAWABAN)
-        // -----------------------------------------------------------------
-        // GET /api/play/:quizId -> Mengambil kuis & soal TANPA field is_correct
-        svr.Get(R"(/api/play/(\d+))", [](const httplib::Request &req, httplib::Response &res)
-                {
+    // -----------------------------------------------------------------
+    // 5. ENDPOINT GAMEPLAY (AMAN DARI CHEAT - TIDAK MENGIRIM KUNCI JAWABAN)
+    // -----------------------------------------------------------------
+    // GET /api/play/:quizId -> Mengambil kuis & soal TANPA field is_correct
+    svr.Get(R"(/api/play/(\d+))", [](const httplib::Request& req, httplib::Response& res) {
         int quizId = std::stoi(req.matches[1]);
         QuizRepository quizRepo;
         auto quizOpt = quizRepo.findById(quizId);
@@ -500,23 +502,21 @@ namespace QuizGame
         }
         responseJson["questions"] = qArr;
 
-        res.set_content(responseJson.dump(2), "application/json"); });
+        res.set_content(responseJson.dump(2), "application/json");
+    });
 
-        // -----------------------------------------------------------------
-        // 5b. ENDPOINT PERMAINAN KLASIK (keadaan permainan dipegang server lewat RunEngine)
-        // Pemilik permainan = hash token sesi login (tamu juga punya sesi).
-        // -----------------------------------------------------------------
-        auto runOwner = [&guard](const httplib::Request &req, httplib::Response &res, std::unique_ptr<User> &user)
-        {
-            user = guard.requireLogin(req, res); // 401 bila belum masuk
-            if (!user)
-                return std::string();
-            return AuthService::hashToken(AuthGuard::readCookie(req, AuthGuard::kCookieName));
-        };
+    // -----------------------------------------------------------------
+    // 5b. ENDPOINT PERMAINAN KLASIK (keadaan permainan dipegang server lewat RunEngine)
+    // Pemilik permainan = hash token sesi login (tamu juga punya sesi).
+    // -----------------------------------------------------------------
+    auto runOwner = [&guard](const httplib::Request& req, httplib::Response& res, std::unique_ptr<User>& user) {
+        user = guard.requireLogin(req, res);   // 401 bila belum masuk
+        if (!user) return std::string();
+        return AuthService::hashToken(AuthGuard::readCookie(req, AuthGuard::kCookieName));
+    };
 
-        // POST /api/runs -> mulai permainan. Body: {"quiz_id", "character_id", "count"}
-        svr.Post("/api/runs", [runOwner](const httplib::Request &req, httplib::Response &res)
-                 {
+    // POST /api/runs -> mulai permainan. Body: {"quiz_id", "character_id", "count"}
+    svr.Post("/api/runs", [runOwner](const httplib::Request& req, httplib::Response& res) {
         std::unique_ptr<User> user;
         std::string owner = runOwner(req, res, user);
         if (!user) return;
@@ -529,11 +529,11 @@ namespace QuizGame
             AuthGuard::sendJson(res, r.status, r.body);
         } catch (const std::exception&) {
             AuthGuard::sendError(res, 400, "Format request tidak valid.");
-        } });
+        }
+    });
 
-        // GET /api/runs/:id -> keadaan permainan + soal aktif (untuk lanjut setelah refresh)
-        svr.Get(R"(/api/runs/(\d+))", [runOwner](const httplib::Request &req, httplib::Response &res)
-                {
+    // GET /api/runs/:id -> keadaan permainan + soal aktif (untuk lanjut setelah refresh)
+    svr.Get(R"(/api/runs/(\d+))", [runOwner](const httplib::Request& req, httplib::Response& res) {
         std::unique_ptr<User> user;
         std::string owner = runOwner(req, res, user);
         if (!user) return;
@@ -543,11 +543,11 @@ namespace QuizGame
             AuthGuard::sendJson(res, r.status, r.body);
         } catch (const std::exception&) {
             AuthGuard::sendError(res, 404, "Permainan tidak ditemukan.");
-        } });
+        }
+    });
 
-        // POST /api/runs/:id/answer -> jawab soal aktif. Body: {"position", "option_id"} (option_id kosong = waktu habis)
-        svr.Post(R"(/api/runs/(\d+)/answer)", [runOwner](const httplib::Request &req, httplib::Response &res)
-                 {
+    // POST /api/runs/:id/answer -> jawab soal aktif. Body: {"position", "option_id"} (option_id kosong = waktu habis)
+    svr.Post(R"(/api/runs/(\d+)/answer)", [runOwner](const httplib::Request& req, httplib::Response& res) {
         std::unique_ptr<User> user;
         std::string owner = runOwner(req, res, user);
         if (!user) return;
@@ -560,25 +560,23 @@ namespace QuizGame
             AuthGuard::sendJson(res, r.status, r.body);
         } catch (const std::exception&) {
             AuthGuard::sendError(res, 400, "Format request tidak valid.");
-        } });
+        }
+    });
 
-        // -----------------------------------------------------------------
-        // 5c. ENDPOINT MODE SURVIVAL (SurvivalEngine). Hanya pemain yang sudah masuk (canPlaySurvival).
-        // -----------------------------------------------------------------
-        auto survivalOwner = [runOwner](const httplib::Request &req, httplib::Response &res, std::unique_ptr<User> &user)
-        {
-            std::string owner = runOwner(req, res, user);
-            if (user && !user->canPlaySurvival())
-            {
-                AuthGuard::sendError(res, 403, "Mode Survival hanya untuk pemain yang sudah masuk.");
-                user.reset();
-            }
-            return owner;
-        };
+    // -----------------------------------------------------------------
+    // 5c. ENDPOINT MODE SURVIVAL (SurvivalEngine). Hanya pemain yang sudah masuk (canPlaySurvival).
+    // -----------------------------------------------------------------
+    auto survivalOwner = [runOwner](const httplib::Request& req, httplib::Response& res, std::unique_ptr<User>& user) {
+        std::string owner = runOwner(req, res, user);
+        if (user && !user->canPlaySurvival()) {
+            AuthGuard::sendError(res, 403, "Mode Survival hanya untuk pemain yang sudah masuk.");
+            user.reset();
+        }
+        return owner;
+    };
 
-        // POST /api/survival -> mulai. Body: {"character_id"}
-        svr.Post("/api/survival", [survivalOwner](const httplib::Request &req, httplib::Response &res)
-                 {
+    // POST /api/survival -> mulai. Body: {"character_id"}
+    svr.Post("/api/survival", [survivalOwner](const httplib::Request& req, httplib::Response& res) {
         std::unique_ptr<User> user;
         std::string owner = survivalOwner(req, res, user);
         if (!user) return;
@@ -591,20 +589,20 @@ namespace QuizGame
             AuthGuard::sendJson(res, r.status, r.body);
         } catch (const std::exception&) {
             AuthGuard::sendError(res, 400, "Format request tidak valid.");
-        } });
+        }
+    });
 
-        // GET /api/survival/leaderboard -> Top 10 skor survival (harus didaftarkan sebelum rute :id)
-        svr.Get("/api/survival/leaderboard", [](const httplib::Request &, httplib::Response &res)
-                {
+    // GET /api/survival/leaderboard -> Top 10 skor survival (harus didaftarkan sebelum rute :id)
+    svr.Get("/api/survival/leaderboard", [](const httplib::Request&, httplib::Response& res) {
         SurvivalRepository repo;
         nlohmann::json arr = nlohmann::json::array();
         for (const auto& s : repo.topScores(10))
             arr.push_back({{"player_name", s.playerName}, {"score", s.score}, {"rounds_cleared", s.roundsCleared}, {"frame", s.frame}});
-        AuthGuard::sendJson(res, 200, arr); });
+        AuthGuard::sendJson(res, 200, arr);
+    });
 
-        // GET /api/survival/:id -> keadaan permainan (soal aktif, checkpoint, atau ringkasan)
-        svr.Get(R"(/api/survival/(\d+))", [survivalOwner](const httplib::Request &req, httplib::Response &res)
-                {
+    // GET /api/survival/:id -> keadaan permainan (soal aktif, checkpoint, atau ringkasan)
+    svr.Get(R"(/api/survival/(\d+))", [survivalOwner](const httplib::Request& req, httplib::Response& res) {
         std::unique_ptr<User> user;
         std::string owner = survivalOwner(req, res, user);
         if (!user) return;
@@ -614,11 +612,11 @@ namespace QuizGame
             AuthGuard::sendJson(res, r.status, r.body);
         } catch (const std::exception&) {
             AuthGuard::sendError(res, 404, "Permainan tidak ditemukan.");
-        } });
+        }
+    });
 
-        // POST /api/survival/:id/answer -> Body: {"position", "option_id"} (option_id kosong = waktu habis)
-        svr.Post(R"(/api/survival/(\d+)/answer)", [survivalOwner](const httplib::Request &req, httplib::Response &res)
-                 {
+    // POST /api/survival/:id/answer -> Body: {"position", "option_id"} (option_id kosong = waktu habis)
+    svr.Post(R"(/api/survival/(\d+)/answer)", [survivalOwner](const httplib::Request& req, httplib::Response& res) {
         std::unique_ptr<User> user;
         std::string owner = survivalOwner(req, res, user);
         if (!user) return;
@@ -631,11 +629,11 @@ namespace QuizGame
             AuthGuard::sendJson(res, r.status, r.body);
         } catch (const std::exception&) {
             AuthGuard::sendError(res, 400, "Format request tidak valid.");
-        } });
+        }
+    });
 
-        // POST /api/survival/:id/next -> lanjut ke ronde berikutnya (hanya dari checkpoint)
-        svr.Post(R"(/api/survival/(\d+)/next)", [survivalOwner](const httplib::Request &req, httplib::Response &res)
-                 {
+    // POST /api/survival/:id/next -> lanjut ke ronde berikutnya (hanya dari checkpoint)
+    svr.Post(R"(/api/survival/(\d+)/next)", [survivalOwner](const httplib::Request& req, httplib::Response& res) {
         std::unique_ptr<User> user;
         std::string owner = survivalOwner(req, res, user);
         if (!user) return;
@@ -646,11 +644,11 @@ namespace QuizGame
             AuthGuard::sendJson(res, r.status, r.body);
         } catch (const std::exception&) {
             AuthGuard::sendError(res, 404, "Permainan tidak ditemukan.");
-        } });
+        }
+    });
 
-        // POST /api/survival/:id/stop -> berhenti di checkpoint dan simpan skor
-        svr.Post(R"(/api/survival/(\d+)/stop)", [survivalOwner](const httplib::Request &req, httplib::Response &res)
-                 {
+    // POST /api/survival/:id/stop -> berhenti di checkpoint dan simpan skor
+    svr.Post(R"(/api/survival/(\d+)/stop)", [survivalOwner](const httplib::Request& req, httplib::Response& res) {
         std::unique_ptr<User> user;
         std::string owner = survivalOwner(req, res, user);
         if (!user) return;
@@ -660,20 +658,20 @@ namespace QuizGame
             AuthGuard::sendJson(res, r.status, r.body);
         } catch (const std::exception&) {
             AuthGuard::sendError(res, 404, "Permainan tidak ditemukan.");
-        } });
+        }
+    });
 
-        // GET /api/wallet -> jumlah koin pemain yang sedang masuk (tamu selalu 0)
-        svr.Get("/api/wallet", [&guard](const httplib::Request &req, httplib::Response &res)
-                {
+    // GET /api/wallet -> jumlah koin pemain yang sedang masuk (tamu selalu 0)
+    svr.Get("/api/wallet", [&guard](const httplib::Request& req, httplib::Response& res) {
         auto user = guard.requireLogin(req, res);
         if (!user) return;
         SurvivalRepository repo;
         int coins = user->canSubmitToLeaderboard() ? repo.coins(user->getId()) : 0;
-        AuthGuard::sendJson(res, 200, nlohmann::json{{"coins", coins}}); });
+        AuthGuard::sendJson(res, 200, nlohmann::json{{"coins", coins}});
+    });
 
-        // GET /api/profile -> koin, total poin, level, dan rank pemain yang sedang masuk (tamu: semua kosong)
-        svr.Get("/api/profile", [&guard](const httplib::Request &req, httplib::Response &res)
-                {
+    // GET /api/profile -> koin, total poin, level, dan rank pemain yang sedang masuk (tamu: semua kosong)
+    svr.Get("/api/profile", [&guard](const httplib::Request& req, httplib::Response& res) {
         auto user = guard.requireLogin(req, res);
         if (!user) return;
         SurvivalRepository repo;
@@ -684,21 +682,24 @@ namespace QuizGame
             {"total_points", lv.totalPoints},
             {"level", lv.level},
             {"rank", lv.rank},
-            {"frame", real ? ShopRepository().equipped(user->getId()) : std::string(ShopCatalog::defaultId())},
+            {"frame", real ? ShopRepository().equipped(user->getId()) : std::string(ShopCatalog::defaultFor("frame"))},
+            {"background", real ? ShopRepository().equipped(user->getId(), "background") : std::string(ShopCatalog::defaultFor("background"))},
             {"points_into_level", lv.pointsIntoLevel},
             {"points_for_next", lv.pointsForNext}
-        }); });
+        });
+    });
 
     // ---- Toko bingkai avatar. Tamu boleh melihat, tetapi hanya akun yang login yang bisa membeli/memasang.
     auto shopJson = [](int userId) {
         ShopRepository shop;
         const auto own = shop.owned(userId);
-        const std::string eq = shop.equipped(userId);
+        const std::string eq = shop.equipped(userId, "frame");
+        const std::string bg = shop.equipped(userId, "background");
         nlohmann::json items = nlohmann::json::array();
         for (const auto& it : ShopCatalog::items())
-            items.push_back({{"id", it.id}, {"name", it.name}, {"description", it.description}, {"price", it.price},
-                             {"owned", own.count(it.id) > 0}, {"equipped", it.id == eq}});
-        return nlohmann::json{{"coins", SurvivalRepository().coins(userId)}, {"equipped", eq}, {"items", items}};
+            items.push_back({{"id", it.id}, {"name", it.name}, {"description", it.description}, {"price", it.price}, {"kind", it.kind},
+                             {"owned", own.count(it.id) > 0}, {"equipped", it.id == eq || it.id == bg}});
+        return nlohmann::json{{"coins", SurvivalRepository().coins(userId)}, {"equipped", eq}, {"equipped_background", bg}, {"items", items}};
     };
 
     // GET /api/shop -> katalog + milik pemain + koin
@@ -722,6 +723,10 @@ namespace QuizGame
             catch (const std::exception&) { AuthGuard::sendError(res, 400, "Format request tidak valid."); return; }
             const ShopItem* item = ShopCatalog::find(itemId);
             if (!item) { AuthGuard::sendError(res, 404, "Barang tidak ditemukan."); return; }
+            if (!buy && item->kind == "character") {
+                AuthGuard::sendError(res, 400, "Karakter tidak perlu dipasang. Pilih saat memulai permainan.");
+                return;
+            }
 
             ShopRepository shop;
             if (buy) {
@@ -743,10 +748,9 @@ namespace QuizGame
 
     // -----------------------------------------------------------------
     // 6. ENDPOINT LEADERBOARD
-        // -----------------------------------------------------------------
-        // GET /api/leaderboard/:quizId -> Top 10 skor kuis
-        svr.Get(R"(/api/leaderboard/(\d+))", [](const httplib::Request &req, httplib::Response &res)
-                {
+    // -----------------------------------------------------------------
+    // GET /api/leaderboard/:quizId -> Top 10 skor kuis
+    svr.Get(R"(/api/leaderboard/(\d+))", [](const httplib::Request& req, httplib::Response& res) {
         int quizId = std::stoi(req.matches[1]);
         SessionRepository repo;
         auto sessions = repo.findTop10ByQuizId(quizId);
@@ -755,7 +759,8 @@ namespace QuizGame
         for (const auto& s : sessions) {
             arr.push_back(s.toJson());
         }
-        res.set_content(arr.dump(2), "application/json"); });
-    }
+        res.set_content(arr.dump(2), "application/json");
+    });
+}
 
 } // namespace QuizGame

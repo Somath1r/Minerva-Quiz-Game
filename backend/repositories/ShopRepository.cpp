@@ -8,15 +8,23 @@ std::set<std::string> ShopRepository::owned(int userId) {
     stmt->bindInt(1, userId);
     std::set<std::string> out;
     for (const auto& r : stmt->executeQuery()) out.insert(r.at("item_id"));
-    out.insert(ShopCatalog::defaultId());
+    out.insert(ShopCatalog::defaultFor("frame"));
+    out.insert(ShopCatalog::defaultFor("background"));
     return out;
 }
 
-std::string ShopRepository::equipped(int userId) {
-    auto stmt = Database::getInstance().prepare("SELECT item_id FROM user_items WHERE user_id = ? AND equipped = 1 LIMIT 1");
+std::string ShopRepository::equipped(int userId, const std::string& kind) {
+    auto stmt = Database::getInstance().prepare(
+        "SELECT item_id FROM user_items WHERE user_id = ? AND equipped = 1 AND item_id IN (" + ShopCatalog::sqlIdList(kind) + ") LIMIT 1");
     stmt->bindInt(1, userId);
     auto rows = stmt->executeQuery();
-    return rows.empty() ? ShopCatalog::defaultId() : rows[0].at("item_id");
+    return rows.empty() ? ShopCatalog::defaultFor(kind) : rows[0].at("item_id");
+}
+
+bool ShopRepository::canUseCharacter(int userId, const std::string& type) {
+    const ShopItem* item = ShopCatalog::findCharacter(type);
+    if (!item) return true;
+    return userId > 0 && owned(userId).count(item->id) > 0;
 }
 
 BuyResult ShopRepository::buy(int userId, const ShopItem& item) {
@@ -44,8 +52,10 @@ BuyResult ShopRepository::buy(int userId, const ShopItem& item) {
 }
 
 bool ShopRepository::equip(int userId, const std::string& itemId) {
-    if (!owned(userId).count(itemId)) return false;
-    auto stmt = Database::getInstance().prepare("UPDATE user_items SET equipped = (item_id = ?) WHERE user_id = ?");
+    const ShopItem* item = ShopCatalog::find(itemId);
+    if (!item || item->kind == "character" || !owned(userId).count(itemId)) return false;
+    auto stmt = Database::getInstance().prepare(   // hanya barang sejenis yang dilepas
+        "UPDATE user_items SET equipped = (item_id = ?) WHERE user_id = ? AND item_id IN (" + ShopCatalog::sqlIdList(item->kind) + ")");
     stmt->bindString(1, itemId);
     stmt->bindInt(2, userId);
     return stmt->execute();

@@ -1,4 +1,5 @@
 #include "SurvivalRepository.h"
+#include "../engine/ShopCatalog.h"
 
 using QuizGame::Database;
 
@@ -144,7 +145,7 @@ bool SurvivalRepository::saveScore(int userId, const std::string& playerName, in
 std::vector<SurvivalScoreRow> SurvivalRepository::topScores(int limit) {
     auto stmt = Database::getInstance().prepare(
         "SELECT s.player_name, s.score, s.rounds_cleared, COALESCE(ui.item_id, 'polos') AS frame "
-        "FROM survival_scores s LEFT JOIN user_items ui ON ui.user_id = s.user_id AND ui.equipped = 1 "
+        "FROM survival_scores s LEFT JOIN user_items ui ON ui.user_id = s.user_id AND ui.equipped = 1 AND ui.item_id IN (" + ShopCatalog::sqlIdList("frame") + ") "
         "ORDER BY s.score DESC, s.rounds_cleared DESC, s.id ASC LIMIT ?");
     stmt->bindInt(1, limit);
     std::vector<SurvivalScoreRow> out;

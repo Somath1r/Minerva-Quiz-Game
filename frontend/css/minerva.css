@@ -142,6 +142,14 @@ button:disabled, input:disabled { cursor: not-allowed; }
 .char-name { font: 700 21px var(--mv-head); }
 .char-type-badge { padding: 2px 12px; font: 700 14px var(--mv-head); color: var(--mv-ink); background: var(--mv-panel-2); border: 2px solid var(--mv-edge); }
 
+/* karakter toko yang belum dimiliki: redup, tidak bisa dipilih, tautan ke Toko */
+.character-card.locked { cursor: default; }
+.character-card.locked:hover { --c: var(--mv-edge); }
+.character-card.locked .char-avatar-box img { filter: grayscale(1) brightness(.55); }
+.character-card.locked .char-name, .character-card.locked .char-type-badge { opacity: .7; }
+.char-lock { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 8px; font: 700 15px var(--mv-head); color: var(--mv-gold); text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+.char-lock:focus-visible { outline-offset: 3px; }
+
 /* popup detail karakter */
 .char-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(5, 12, 13, .85); opacity: 0; }
 .char-modal[hidden] { display: none; }
@@ -228,5 +236,19 @@ button:disabled, input:disabled { cursor: not-allowed; }
 .mode-opt input:disabled + .mode-box .mode-title, .mode-opt input:disabled + .mode-box .mode-desc { color: var(--mv-faint); }
 .mode-opt:has(input:disabled):hover .mode-box { --c: var(--mv-line); }
 
+.cm-skill-row { display: flex; align-items: center; gap: 12px; }
+.cm-skill-row p { margin: 0; }
+.cm-skill-icon { width: 48px; height: 48px; flex: none; image-rendering: pixelated; }
 .cm-skill-nums { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .cm-skill-nums li { border: 2px solid var(--mv-gold); color: var(--mv-gold); padding: 4px 10px; font-size: 14px; }
+
+/* tombol suara melayang (dibuat js/audio.js di halaman selain game) */
+.snd-float {
+  position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 40; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  color: var(--mv-ink); background: var(--mv-panel-2); border: 0; cursor: pointer;
+  box-shadow: 0 -2px 0 0 var(--mv-edge), 0 2px 0 0 var(--mv-edge), -2px 0 0 0 var(--mv-edge), 2px 0 0 0 var(--mv-edge);
+}
+.snd-float svg { width: 28px; height: 24px; }
+.snd-float:hover { background: var(--mv-line); }
+.snd-float:focus-visible { outline: 2px solid var(--mv-gold); outline-offset: 3px; }
+.snd-float.is-off { color: var(--mv-faint); }

@@ -5,16 +5,28 @@ document.addEventListener('DOMContentLoaded', async () => {
   const characterId = parseInt(params.get('charId'), 10) || 1;
   const count = parseInt(params.get('count'), 10) || 10;
   const playerName = params.get('name') || 'Petualang';
+  const sfx = (n) => { if (window.Snd) Snd.play(n); };   // efek suara, aman kalau audio.js tidak termuat
   let runId = parseInt(params.get('run'), 10) || 0;   // ada setelah mulai, supaya refresh melanjutkan
   const survival = params.get('mode') === 'survival';
+  const soundBtn = document.getElementById('soundBtn');
+  const paintSound = () => {
+    const off = !!(window.Snd && Snd.isMuted());
+    if (window.Snd) soundBtn.innerHTML = Snd.icon(off ? 'mute' : 'sound');
+    soundBtn.title = soundBtn.ariaLabel = off ? 'Suara mati, tekan untuk menyalakan' : 'Suara hidup, tekan untuk mematikan';
+    soundBtn.classList.toggle('is-off', off);
+  };
+  soundBtn.addEventListener('click', () => { if (window.Snd) Snd.toggleMute(); paintSound(); });
+  paintSound();
+  if (window.Snd) document.getElementById('skipBtn').innerHTML = Snd.icon('skip');
+  if (window.Snd) Snd.music(survival ? 'survival' : 'classic');   // berkas assets/audio/bgm_*.mp3; belum ada = diam
   const base = survival ? '/api/survival' : '/api/runs';
   let maxHp = 100, pouch = 0, banked = 0;              // pouch = poin ronde ini, banked = poin ronde yang sudah selesai (baru jadi koin bila berhenti di checkpoint)
 
   let character = null;
   let current = null;          // soal yang sedang tampil
   let busy = false;
-  let roundWrong = 0;       // jawaban salah di ronde survival ini (0 = ronde bersih)
-  let shieldOn = false, shieldReady = false;   // perisai Mage: status, dan apakah gambarnya sudah siap dibuat      
+  let roundWrong = 0;          // jawaban salah di ronde survival ini (0 = ronde bersih)
+  let shieldOn = false, shieldReady = false;   // perisai Mage: status, dan apakah gambarnya sudah siap dibuat
   let deadline = 0;
   let limitMs = 1;
   let tick = null;
@@ -43,7 +55,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---------- Jalan menuju musuh: hanya di awal soal, berhenti saat menjawab ----------
   const WALK_MS = 2600;
-  const WALK_ON = true// frame jalan belum layak (kaki depan kanan belum ada); nyalakan setelah dapat frame yang benar
+  const WALK_ON = true;   
   let walkTick = 0, walkEnd = 0, walkStep = 0, enterAnim = null;
   const canWalk = () => !!character && /_idle\.png$/.test(character.sprite_idle);
   const walkSrc = (n) => character.sprite_idle.replace(/_idle\.png$/, `_walk${n}.png`);
@@ -133,7 +145,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         ? 'Permainan ini tidak ditemukan atau sesimu sudah berakhir.'
         : (r.data.error || 'Gagal memuat permainan.'));
     }
-    if (survival) { maxHp = r.data.max_hp || maxHp; pouch = r.data.pouch_points || 0; banked = r.data.banked_points || 0; }
+    maxHp = r.data.max_hp || maxHp;   // HP penuh beda per karakter (Demon 125)
+    if (survival) { pouch = r.data.pouch_points || 0; banked = r.data.banked_points || 0; }
     if (r.data.checkpoint) {   // tanpa return: kode di bawah (tombol, animasi) harus tetap terpasang
       updateHp(r.data.hp);
       showCheckpoint(r.data.checkpoint);
@@ -157,7 +170,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     runId = r.data.run_id;
     params.set('run', runId);
     history.replaceState(null, '', `game.html?${params}`);
-    if (survival) maxHp = r.data.max_hp || maxHp;
+    maxHp = r.data.max_hp || maxHp;
     updateHp(r.data.hp);
     showQuestion(r.data.question, performance.now());
   }
@@ -320,7 +333,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       frames.push({
         left: `${snap(x0 + (x1 - x0) * t - half)}px`,
         top: `${snap(y0 + (y1 - y0) * t - 4 * lift * t * (1 - t) - half)}px`,
-        easing: 'steps(1, jump-start)',
+        easing: 'linear',
       });
     }
     enemyProjectile.style.opacity = '1';
@@ -373,13 +386,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     archer: { fx: [pixels(ARROW)], pose: lunge(-10), poseMs: 260, ms: 280, lift: 0 },
     mage: { fx: [pixels(fireball(0)), pixels(fireball(1))], pose: [{ transform: 'none' }, { transform: 'translateY(-14px)' }, { transform: 'translateY(-14px)' }, { transform: 'none' }], poseMs: 320, ms: 520, lift: 24 },
   };
+  // Angel dan Demon: gambar dari berkas (assets/fx). Cadangan bila berkas belum ada: bola api Mage.
+  ATK.angel = { fx: ATK.mage.fx, pose: [{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], poseMs: 340, ms: 560, lift: 14 };
+  ATK.demon = { fx: ATK.mage.fx, pose: lunge(18), poseMs: 280, ms: 440, lift: 10 };
+  // Aset gambar (opsional) menimpa versi kode bila ada: efek di assets/fx, pose serang di assets/characters/<tipe>_attack.png.
+  // Berkas belum ada = tetap memakai gambar dari kode di atas, game tidak rusak.
+  const loadImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+  const FXFILES = { knight: ['slash1', 'slash2', 'slash3'], archer: ['arrow'], mage: ['fireball1', 'fireball2'], angel: ['angel_circle'], demon: ['demonfire1', 'demonfire2'] };
+  Object.keys(FXFILES).forEach((t) => {
+    Promise.all(FXFILES[t].map((n) => loadImg(`assets/fx/${n}.png`))).then((imgs) => {
+      if (imgs.every(Boolean)) ATK[t].fx = imgs.map((i) => ({ src: i.src, w: i.naturalWidth / 3, h: i.naturalHeight / 3 }));
+    });
+    loadImg(`assets/characters/${t}_attack.png`).then((i) => { if (i) ATK[t].img = i.src; });
+  });
+  ATK.knight.progress = true;   // tebasan berjalan dari bingkai awal ke pudar, tidak berulang
   const heroFx = document.createElement('img');
   heroFx.alt = ''; heroFx.setAttribute('aria-hidden', 'true');
   Object.assign(heroFx.style, { position: 'absolute', zIndex: 3, left: 0, top: 0, opacity: 0, pointerEvents: 'none', imageRendering: 'pixelated' });
   battleArena.appendChild(heroFx);
 
   async function attack() {
-    const k = ATK[((character && /knight|archer|mage/.exec(character.sprite_idle)) || ['knight'])[0]];
+    const kind = ((character && /knight|archer|mage|angel|demon/.exec(character.sprite_idle)) || ['knight'])[0], k = ATK[kind];
     const u = parseFloat(getComputedStyle(battleArena).getPropertyValue('--u')) || 3;
     const a = battleArena.getBoundingClientRect(), e = enemySprite.getBoundingClientRect(), c = characterSprite.getBoundingClientRect();
     const f = k.fx[0], N = 8, snap = (v) => Math.round(v / u) * u;
@@ -387,19 +414,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     const x1 = e.left - a.left + e.width * 0.3, y1 = e.top - a.top + e.height * 0.5;
     heroFx.style.width = `${f.w * u}px`; heroFx.style.height = `${f.h * u}px`;
     characterSprite.animate(k.pose, { duration: ms(k.poseMs), easing: 'ease-in-out' });
+    if (k.img) characterSprite.src = k.img;
+    sfx({ knight: 'slash', archer: 'arrow', mage: 'fire', angel: 'shield', demon: 'fire' }[kind]);
     await sleep(ms(130));
     const frames = Array.from({ length: N + 1 }, (_, i) => {
       const t = i / N;
-      return { left: `${snap(x0 + (x1 - x0) * t - f.w * u / 2)}px`, top: `${snap(y0 + (y1 - y0) * t - 4 * k.lift * t * (1 - t) - f.h * u / 2)}px`, easing: 'steps(1, jump-start)' };
+      return { left: `${snap(x0 + (x1 - x0) * t - f.w * u / 2)}px`, top: `${snap(y0 + (y1 - y0) * t - 4 * k.lift * t * (1 - t) - f.h * u / 2)}px`, easing: 'linear' };
     });
     let n = 0;
     heroFx.src = f.src; heroFx.style.opacity = '1';
-    const flick = setInterval(() => { heroFx.src = k.fx[++n % k.fx.length].src; }, 90);
-  const fly = heroFx.animate(frames, { duration: ms(k.ms), easing: 'ease-in-out', fill: 'forwards' });
+    const flick = setInterval(() => { heroFx.src = k.fx[k.progress ? Math.min(++n, k.fx.length - 1) : ++n % k.fx.length].src; }, 90);
+    const fly = heroFx.animate(frames, { duration: ms(k.ms), easing: 'ease-in-out', fill: 'forwards' });
     await fly.finished.catch(() => {});
     clearInterval(flick);
     heroFx.style.opacity = '0';
     fly.cancel();
+    if (k.img && character) characterSprite.src = character.sprite_idle;
+    sfx('enemyHit');
     setImp('hurt');
     enemySprite.animate([{ transform: 'none' }, { transform: 'translateX(9px)' }, { transform: 'translateX(-6px)' }, { transform: 'none' }], { duration: ms(260), easing: 'ease-in-out' });
     puff(x1, y1);
@@ -411,12 +442,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   CHEST.concat(COIN).forEach((src) => { new Image().src = src; });
   function fxImg(src, w, h, x, y) {
     const el = document.createElement('img');
-    el.alt = ''; el.setAttribute('aria-hidden', 'true'); el.src = src;
+    el.alt = ''; el.setAttribute('aria-hidden', 'true'); el.src = src; el.className = 'fx-live';
     Object.assign(el.style, { position: 'absolute', zIndex: 3, pointerEvents: 'none', imageRendering: 'pixelated', width: `${w}px`, height: `${h}px`, left: `${x}px`, top: `${y}px` });
     battleArena.appendChild(el);
     return el;
   }
-  
   function coinBurst(x, y, k, n) {   // koin melompat dari peti, melayang sebentar, lalu tertarik ke karakter seperti magnet
     const a = battleArena.getBoundingClientRect(), c = characterSprite.getBoundingClientRect();
     const tx = c.left - a.left + c.width / 2 - x, ty = c.top - a.top + c.height * 0.45 - y;
@@ -431,44 +461,65 @@ document.addEventListener('DOMContentLoaded', async () => {
         { transform: `translate(${tx}px, ${ty}px) scale(.5)`, opacity: 1, offset: .95 },
         { transform: `translate(${tx}px, ${ty}px) scale(.3)`, opacity: 0, offset: 1 }
       ], { duration: ms(1500), delay: ms(i * 70) }).finished.catch(() => {}).then(() => {
-        clearInterval(spin); coin.remove(); sfx('coin');
+        clearInterval(spin);
+        if (!coin.isConnected) return;   // adegan dilewati: tanpa bunyi dan kedip
+        coin.remove(); sfx('coin');
         characterSprite.animate([{ filter: 'brightness(1.8)' }, { filter: 'none' }], { duration: ms(220), easing: 'ease-out' });
       });
     }
   }
-
+  const SKIP = {};
   async function endScene(d) {
     if (d.status !== 'won' || !(d.score > 0)) return;   // karakter kalah atau salah semua: tanpa peti
-    const u = parseFloat(getComputedStyle(battleArena).getPropertyValue('--u')) || 3, k = u / 3;
-    const a = battleArena.getBoundingClientRect(), e = enemySprite.getBoundingClientRect();
-    const ex = e.left - a.left, ey = e.top - a.top, cx = ex + e.width / 2, ground = e.bottom - a.top;
-    impBusy = true;
-    if (d.score >= 100) {   // semua benar: imp kalah
-      say(d.survival ? 'Ronde bersih! Imp tumbang, tapi dia akan kembali.' : 'Imp kalah! Peti harta muncul.');
-      if (character) characterSprite.src = character.sprite_win;
-      characterSprite.className = 'character-sprite anim-victory-jump';
-      setImp('hurt');
-      for (let i = 0; i < 3; i++) { enemySprite.style.filter = 'brightness(3)'; await sleep(150); enemySprite.style.filter = ''; await sleep(150); }
-      for (const [fx, fy] of [[.3, .6], [.7, .3], [.5, .55]]) { puff(ex + e.width * fx, ey + e.height * fy); await sleep(220); }
-    } else {                // ada yang salah: imp kabur
-      say('Imp kabur! Peti harta tertinggal.');
-      enemySprite.style.scale = '1 1';   // berbalik membelakangi karakter
-      let alt = false;
-      const run = setInterval(() => setImp((alt = !alt) ? 'idle2' : 'idle'), 100);
-      await enemySprite.animate([{ transform: 'none' }, { transform: `translate(${a.width - ex}px, -14px)` }], { duration: ms(1400), easing: 'ease-in-out' }).finished.catch(() => {});
+    const btn = document.getElementById('skipBtn');
+    const skip = new Promise((r) => { btn.hidden = false; btn.onclick = r; });
+    let skipped = false, run = 0;
+    skip.then(() => { skipped = true; });
+    const pause = async (p) => { await Promise.race([p, skip]); if (skipped) throw SKIP; };   // menunggu, tapi putus saat pemain menekan Lewati
+    try {
+      const u = parseFloat(getComputedStyle(battleArena).getPropertyValue('--u')) || 3, k = u / 3;
+      const a = battleArena.getBoundingClientRect(), e = enemySprite.getBoundingClientRect();
+      const ex = e.left - a.left, ey = e.top - a.top, cx = ex + e.width / 2, ground = e.bottom - a.top;
+      impBusy = true;
+      if (d.score >= 100) {   // semua benar: imp kalah
+        say(d.survival ? 'Ronde bersih! Imp tumbang, tapi dia akan kembali.' : 'Imp kalah! Peti harta muncul.');
+        if (character) characterSprite.src = character.sprite_win;
+        characterSprite.className = 'character-sprite anim-victory-jump';
+        setImp('hurt');
+        sfx('win');
+        for (let i = 0; i < 3; i++) { enemySprite.style.filter = 'brightness(3)'; await pause(sleep(150)); enemySprite.style.filter = ''; await pause(sleep(150)); }
+        for (const [fx, fy] of [[.3, .6], [.7, .3], [.5, .55]]) { puff(ex + e.width * fx, ey + e.height * fy); await pause(sleep(220)); }
+      } else {                // ada yang salah: imp kabur
+        say('Imp kabur! Peti harta tertinggal.');
+        enemySprite.style.scale = '1 1';   // berbalik membelakangi karakter
+        let alt = false;
+        run = setInterval(() => setImp((alt = !alt) ? 'idle2' : 'idle'), 100);
+        await pause(enemySprite.animate([{ transform: 'none' }, { transform: `translate(${a.width - ex}px, -14px)` }], { duration: ms(1400), easing: 'ease-in-out' }).finished.catch(() => {}));
+        clearInterval(run);
+      }
+      enemySprite.style.visibility = 'hidden';
+      await pause(sleep(ms(500)));   // jeda sebelum peti datang
+      const cw = 192 * k, ch = 144 * k;
+      const chest = fxImg(CHEST[0], cw, ch, cx - cw / 2, ground - ch);
+      await pause(chest.animate([{ transform: `translateY(${-70 * k}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms(650), easing: 'ease-in-out' }).finished.catch(() => {}));
+      puff(cx, ground - 12 * k);
+      sfx('chest');
+      for (const src of CHEST.slice(1)) { await pause(sleep(300)); chest.src = src; }
+      if (d.survival) showFloat('Ronde bersih!', 'correct');   // koin survival baru jadi saat berhenti di checkpoint
+      else if (d.coins_earned > 0) { coinBurst(cx, ground - ch * 0.55, k, 6); showFloat(`+${d.coins_earned} koin`, 'correct'); }
+      await pause(sleep(2300));
+      if (d.survival) chest.remove();
+    } catch (err) {
+      if (err !== SKIP) throw err;
+    } finally {
       clearInterval(run);
+      btn.hidden = true; btn.onclick = null;
+      if (skipped) {   // bersihkan sisa adegan; imp tetap tersembunyi supaya respawnImp berjalan normal di survival
+        battleArena.querySelectorAll('.fx-live').forEach((el) => { el.getAnimations().forEach((an) => an.cancel()); el.remove(); });
+        enemySprite.getAnimations().forEach((an) => an.cancel());
+        enemySprite.style.filter = ''; enemySprite.style.visibility = 'hidden';
+      }
     }
-    enemySprite.style.visibility = 'hidden';
-    await sleep(ms(500));   // jeda sebelum peti datang
-    const cw = 192 * k, ch = 144 * k;
-    const chest = fxImg(CHEST[0], cw, ch, cx - cw / 2, ground - ch);
-    await chest.animate([{ transform: `translateY(${-70 * k}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms(650), easing: 'ease-in-out' }).finished.catch(() => {});
-    puff(cx, ground - 12 * k);
-    for (const src of CHEST.slice(1)) { await sleep(300); chest.src = src; }
-    if (d.survival) showFloat('Ronde bersih!', 'correct');   // koin survival baru jadi saat berhenti di checkpoint
-    else if (d.coins_earned > 0) { coinBurst(cx, ground - ch * 0.55, k, 6); showFloat(`+${d.coins_earned} koin`, 'correct'); }
-    await sleep(2300);
-    if (d.survival) chest.remove();
   }
   function respawnImp() {   // ronde berikutnya: imp muncul lagi
     characterSprite.className = 'character-sprite';
@@ -538,6 +589,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       impBusy = true;
       await attack();
       showFloat('Benar', 'correct');
+      sfx('correct');
       if (character) characterSprite.src = character.sprite_win;
       characterSprite.className = 'character-sprite anim-victory-jump';
       await sleep(ms(550));
@@ -557,6 +609,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (d.shield_broken) {   // skill perisai: serangan ditahan, perisai pecah, HP tidak berubah
         characterSprite.className = 'character-sprite anim-shield-break';
         showFloat('Perisai pecah!', 'shield');
+        sfx('shieldBreak');
         shieldBreak();
         puff(shot.x, shot.y);
         await sleep(1000);
@@ -568,10 +621,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (d.hit_animation && d.hit_animation !== 'none') cls += ` anim-${d.hit_animation}`;
       characterSprite.className = cls;
       showFloat(`${timedOut ? 'Waktu habis' : 'Salah'}, -${d.damage_taken} HP`, 'damage');
+      sfx('heroHit');
       updateHp(d.hp_after);
       puff(shot.x, shot.y);
       await sleep(1000);
       if (d.hp_after <= 0) {
+        sfx('lose');
         const ko = character && character.sprite_idle.replace(/_idle\.png$/, '_ko.png');
         if (ko && ko !== character.sprite_idle) {   // pose terbaring; bila berkasnya tidak ada, pakai animasi jatuh lama
           characterSprite.onerror = () => { characterSprite.onerror = null; characterSprite.src = character.sprite_hit; characterSprite.className = 'character-sprite anim-ko-fall'; };
@@ -610,6 +665,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // ---------- Hasil ----------
   function showResult(r) {
+    if (window.Snd) Snd.stopMusic();
     resultModal.style.display = 'flex';
     statFinalScore.textContent = `${r.score} / ${r.max_score}`;
     statFinalHp.textContent = `${r.final_hp} HP`;
@@ -727,6 +783,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   function showSurvivalResult(s) {
+    if (window.Snd) Snd.stopMusic();
     resultModal.style.display = 'flex';
     const dead = s.reason === 'dead';
     resultBanner.textContent = dead ? 'Kalah, HP habis' : 'Berhenti, skor tersimpan';

@@ -207,7 +207,7 @@ int main() {
     CHECK(!dead.contains("next_question") && !dead.contains("checkpoint"));
     CHECK(eng.stop(owner, run3).status == 409);
 
-    std::cout << "[TEST] 8. Mati di ronde 1 tanpa poin: EXP 0, tanpa koin, tetap masuk papan..."" << std::endl;
+    std::cout << "[TEST] 8. Mati di ronde 1 tanpa poin: EXP 0, tanpa koin, tetap masuk papan..." << std::endl;
     auto s4 = eng.start(owner, userId, "Pemain", charId, rng);
     auto dead4 = playToDeath(eng, owner, s4.body["run_id"], s4.body["question"], rng);
     CHECK(dead4["finished"] == true && dead4["summary"]["score"] == 0 && dead4["summary"]["coins_earned"] == 0);

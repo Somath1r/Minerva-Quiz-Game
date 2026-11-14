@@ -6,6 +6,8 @@
 #include "Knight.h"
 #include "Archer.h"
 #include "Mage.h"
+#include "Angel.h"
+#include "Demon.h"
 #include <memory>
 #include <string>
 
@@ -26,7 +28,7 @@ public:
         const std::string& spriteIdle,
         const std::string& spriteHit,
         const std::string& spriteWin,
-        int hp = 100
+        int hp = -1   // < 0 = HP penuh karakter itu
     );
 };
 

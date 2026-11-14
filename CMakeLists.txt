@@ -151,6 +151,8 @@ set(CORE_SOURCES
     backend/models/Knight.cpp
     backend/models/Archer.cpp
     backend/models/Mage.cpp
+    backend/models/Angel.cpp
+    backend/models/Demon.cpp
     backend/models/CharacterFactory.cpp
     backend/models/GameSession.cpp
     backend/repositories/QuizRepository.cpp
@@ -168,7 +170,7 @@ set(CORE_SOURCES
     backend/engine/RunEngine.cpp
     backend/repositories/SurvivalRepository.cpp
     backend/engine/SurvivalEngine.cpp
-)  
+)
 
 # Fitur login
 set(AUTH_SOURCES
@@ -226,7 +228,7 @@ enable_testing()
 add_test(NAME oop_and_game COMMAND test_suite)
 add_test(NAME auth COMMAND auth_tests)
 add_test(NAME selector COMMAND selector_tests)
-add_test(NAME run COMMAND run_tests)
+add_test(NAME runs COMMAND run_tests)
 add_test(NAME survival_rules COMMAND survival_rule_tests)
 add_test(NAME level_rules COMMAND level_rule_tests)
 add_test(NAME survival COMMAND survival_tests)

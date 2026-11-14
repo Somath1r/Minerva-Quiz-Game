@@ -1,5 +1,6 @@
 #include "SurvivalEngine.h"
 #include "RunLock.h"
+#include "../repositories/ShopRepository.h"
 #include <algorithm>
 
 SurvivalEngine::SurvivalEngine(Clock clock, PoolProvider pool)
@@ -13,6 +14,7 @@ SurvivalEngine::Skill SurvivalEngine::skillOf(int characterId) {
         s.damagePct = c->damagePercent();
         s.pointsPct = c->pointsPercent();
         s.shield = c->hasShield();
+        s.heal = c->healOnCorrect();
     }
     return s;
 }
@@ -45,6 +47,7 @@ nlohmann::json SurvivalEngine::questionView(const SurvivalRow& run, const Questi
         {"total", SurvivalRules::kRoundSize},
         {"damage_per_wrong", SurvivalRules::scaled(SurvivalRules::damageForRound(run.round), skill.damagePct)},
         {"points_per_correct", SurvivalRules::scaled(SurvivalRules::pointsPerCorrect(run.round), skill.pointsPct)},
+        {"heal_per_correct", skill.heal},
         {"shield_ready", skill.shield && repo_.wrongInRound(run.id, run.round) == 0},   // perisai Mage utuh di ronde ini
         {"question_id", q.getId()},
         {"question_text", q.getQuestionText()},
@@ -102,6 +105,8 @@ EngineReply SurvivalEngine::start(const std::string& ownerHash, int userId, cons
         return fail(429, "Terlalu banyak permainan dimulai. Tunggu beberapa menit.");
     auto character = charRepo_.findById(characterId);
     if (!character) return fail(400, "Karakter tidak ditemukan.");
+    if (!ShopRepository().canUseCharacter(userId, character->getType()))
+        return fail(403, "Karakter ini dibeli dulu di toko.");
 
     auto sel = SurvivalRules::selectRound(pool_(), {}, 1, rng);
     if (!sel.result.ok) return fail(400, sel.result.error);
@@ -178,7 +183,7 @@ EngineReply SurvivalEngine::answer(const std::string& ownerHash, int runId, int 
     bool correct = !timedOut && optionId != 0 && optionId == correctId;
 
     int answeredRound = run.round;
-    int gained = 0, damage = 0;
+    int gained = 0, damage = 0, healed = 0;
     bool shieldBroken = false;
     std::string hitAnimation = "none";
     const Skill skill = skillOf(run.characterId);
@@ -186,6 +191,8 @@ EngineReply SurvivalEngine::answer(const std::string& ownerHash, int runId, int 
         gained = SurvivalRules::scaled(SurvivalRules::pointsPerCorrect(run.round), skill.pointsPct);
         run.pouch += gained;
         run.correctTotal++;
+        healed = std::max(0, std::min(skill.heal, run.maxHp - run.hp));   // skill Angel: pulih tiap jawaban benar, tidak melebihi HP maksimal
+        run.hp += healed;
     } else if (skill.shield && repo_.wrongInRound(run.id, run.round) == 0) {
         shieldBroken = true;   // skill Mage: perisai menahan serangan pertama yang salah di ronde ini, HP tetap
     } else {
@@ -204,7 +211,7 @@ EngineReply SurvivalEngine::answer(const std::string& ownerHash, int runId, int 
     r.body = {
         {"is_correct", correct}, {"timed_out", timedOut},
         {"correct_option_id", correctId}, {"correct_option_text", correctText},
-        {"damage_taken", damage}, {"shield_broken", shieldBroken}, {"hp_after", run.hp}, {"hit_animation", hitAnimation},
+        {"damage_taken", damage}, {"heal_gained", healed}, {"shield_broken", shieldBroken}, {"hp_after", run.hp}, {"hit_animation", hitAnimation},
         {"points_gained", gained}, {"round", answeredRound}
     };
 

@@ -133,12 +133,22 @@ bool AuthSchema::ensure() {
         "  CONSTRAINT fk_bonus_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE"
         ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
     };
-    
     for (const char* sql : statements) {
         if (!db.executeRaw(sql)) {
             std::cerr << "[Auth] Gagal membuat tabel login. Pastikan user MySQL punya izin CREATE." << std::endl;
             return false;
         }
+    }
+
+    // Karakter toko (Angel, Demon). Idempoten: hanya disisipkan bila tipenya belum ada. Gagal tidak menghentikan server.
+    for (const char* sql : {
+        "INSERT INTO characters (name, type, sprite_idle, sprite_hit, sprite_win) SELECT 'Angel Seraphine', 'angel', "
+        "'assets/characters/angel_idle.png', 'assets/characters/angel_hit.png', 'assets/characters/angel_win.png' "
+        "FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM characters WHERE type = 'angel')",
+        "INSERT INTO characters (name, type, sprite_idle, sprite_hit, sprite_win) SELECT 'Demon Malphas', 'demon', "
+        "'assets/characters/demon_idle.png', 'assets/characters/demon_hit.png', 'assets/characters/demon_win.png' "
+        "FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM characters WHERE type = 'demon')"}) {
+        if (!db.executeRaw(sql)) std::cerr << "[Schema] Gagal menyisipkan karakter toko (tabel characters ada?)." << std::endl;
     }
 
     // Kolom user_id di game_sessions (NULL = skor tamu). Dicek dulu agar kompatibel
@@ -155,7 +165,7 @@ bool AuthSchema::ensure() {
         }
         std::cout << "[Auth] Kolom game_sessions.user_id ditambahkan." << std::endl;
     }
-    
+
     // Kolom questions.difficulty (easy | normal | hard). Soal lama otomatis "normal".
     auto chk2 = db.prepare(
         "SELECT COUNT(*) AS c FROM information_schema.columns "

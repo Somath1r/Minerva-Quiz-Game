@@ -70,3 +70,6 @@ cmake-build-*/
 /quiz_client.cnf
 mcp.json
 asset_mentah/
+
+*.zip
+*.docx

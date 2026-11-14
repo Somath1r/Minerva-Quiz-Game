@@ -25,11 +25,12 @@ protected:
     // ENKAPSULASI: Atribut hp dilindungi (protected) agar hanya dapat diakses
     // secara internal oleh method class ini dan turunannya.
     int hp_ = 100;
+    int maxHp_ = 100;
 
 public:
     Character(int id, const std::string& name, const std::string& type,
               const std::string& spriteIdle, const std::string& spriteHit, const std::string& spriteWin,
-              int hp = 100);
+              int hp = -1, int maxHp = 100);   // hp < 0 = penuh
     virtual ~Character() = default;
 
     // ENKAPSULASI: Getter untuk membaca atribut
@@ -47,8 +48,9 @@ public:
     const std::string& getSpriteWin() const { return spriteWin_; }
 
     int getHp() const { return hp_; }
+    int maxHp() const { return maxHp_; }   // HP penuh: 100, Demon 125
 
-    // ENKAPSULASI: Memodifikasi HP secara terkontrol (rentang 0 - 100)
+    // ENKAPSULASI: Memodifikasi HP secara terkontrol (rentang 0 - HP maksimal)
     void heal(int amount);
 
     // ENKAPSULASI: satu-satunya cara mengurangi HP. Damage sama untuk semua karakter
@@ -66,6 +68,9 @@ public:
     virtual int damagePercent() const { return 100; }   // % damage yang diterima
     virtual int pointsPercent() const { return 100; }   // % poin per jawaban benar
     virtual bool hasShield() const { return false; }    // perisai: menahan satu serangan per ronde
+
+    // POLIMORFISME: HP yang pulih tiap jawaban benar (klasik dan survival). Bawaan 0; Angel 5.
+    virtual int healOnCorrect() const { return 0; }
 
     // Implementasi ISerializable
     nlohmann::json toJson() const override;

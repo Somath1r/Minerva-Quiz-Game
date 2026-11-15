@@ -32,20 +32,27 @@
 .battle-arena {
   --u: 3px;   /* 1 piksel seni = 3 px layar (2 px di HP) */
   position: relative; display: flex; align-items: flex-end; justify-content: space-between;
-  height: 230px; padding: 0 32px 24px; margin: 3px 3px 24px; overflow: hidden; background: var(--mv-panel);
+  height: 230px; padding: 0 32px 12px; margin: 3px 3px 24px; overflow: hidden; background: var(--mv-panel);
   box-shadow: 0 -3px 0 0 var(--mv-edge), 0 3px 0 0 var(--mv-edge), -3px 0 0 0 var(--mv-edge), 3px 0 0 0 var(--mv-edge);
 }
 
 .sound-btn {
-  position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 900; width: 52px; height: 52px; padding: 0; display: grid; place-items: center;
   color: var(--mv-ink); background: var(--mv-panel-2); border: 0; cursor: pointer;
   box-shadow: 0 -2px 0 0 var(--mv-edge), 0 2px 0 0 var(--mv-edge), -2px 0 0 0 var(--mv-edge), 2px 0 0 0 var(--mv-edge);
 }
-.sound-btn svg { width: 28px; height: 24px; }
+.sound-btn svg { width: 34px; height: 29px; }
 .sound-btn:hover { background: var(--mv-line); }
 .sound-btn:focus-visible { outline: 2px solid var(--mv-gold); outline-offset: 3px; }
 .sound-btn.is-off { color: var(--mv-faint); }
-.skip-btn { top: auto; bottom: 30px; }
+.skip-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 5; width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+  color: var(--mv-ink); background: var(--mv-panel-2); border: 0; cursor: pointer;
+  box-shadow: 0 -2px 0 0 var(--mv-edge), 0 2px 0 0 var(--mv-edge), -2px 0 0 0 var(--mv-edge), 2px 0 0 0 var(--mv-edge);
+}
+.skip-btn svg { width: 28px; height: 24px; }
+.skip-btn:hover { background: var(--mv-line); }
+.skip-btn:focus-visible { outline: 2px solid var(--mv-gold); outline-offset: 3px; }
 .skip-btn[hidden] { display: none; }
 
 /* latar tiga lapis: langit diam, kota gulir pelan, tanah gulir lebih cepat; gulir maju satu piksel seni per langkah */
@@ -62,6 +69,10 @@
   animation: bg-scroll-ground 14s linear infinite paused;
 }
 .battle-arena.is-walking .bg-city, .battle-arena.is-walking .bg-ground { animation-play-state: running; }
+/* latar dari toko: game.js memasang data-bg di arena. Malam = bawaan di atas. Siang: langit 476u (dicerminkan supaya sambungannya mulus). */
+.battle-arena[data-bg="siang"] .bg-sky { background-image: url("../assets/bg/siang/sky.png"); background-size: calc(var(--u) * 476) auto; }
+.battle-arena[data-bg="siang"] .bg-city { background-image: url("../assets/bg/siang/city.png"); }
+.battle-arena[data-bg="siang"] .bg-ground { background-image: url("../assets/bg/siang/ground.png"); }
 @keyframes bg-scroll-city { to { background-position-x: calc(var(--u) * -478); } }
 @keyframes bg-scroll-ground { to { background-position-x: calc(var(--u) * -476); } }
 .character-stage { position: relative; z-index: 2; width: 190px; height: 198px; display: flex; align-items: flex-end; justify-content: center; }
@@ -87,6 +98,7 @@
 .damage-text { color: var(--mv-red); animation: float-up .9s ease-in-out forwards; }
 .correct-text { color: var(--mv-gold); animation: float-up .9s ease-in-out forwards; }
 .shield-text { color: #9fe3d6; animation: float-up .9s ease-in-out forwards; }
+.heal-text { color: #8ef0a8; animation: float-up .9s ease-in-out forwards; }
 .anim-shield-break { animation: char-shield-break .6s ease-in-out; }
 @keyframes char-shield-break { 0%, 100% { filter: none; } 30%, 70% { filter: brightness(1.8) saturate(.4); } }
 .shield-chip { margin-left: 8px; color: #9fe3d6; }
@@ -113,6 +125,22 @@
 @keyframes archer-recoil { 0% { transform: none; } 25% { transform: translate(15px, -8px) rotate(8deg); } 60% { transform: translate(-6px, 4px) rotate(-4deg); } 100% { transform: none; } }
 .anim-mage-barrier-shatter { animation: mage-shatter .6s ease-in-out; }
 @keyframes mage-shatter { 0% { transform: none; } 20% { transform: scale(1.18); } 40% { transform: translateY(6px) scale(.92); filter: brightness(2); } 100% { transform: none; } }
+/* Angel: cincin berkedip dan tubuh terangkat sedikit; Demon: terpental dengan semburat bara */
+.anim-angel-halo-flicker { animation: angel-flicker .6s ease-in-out; }
+@keyframes angel-flicker {
+  0%, 100% { transform: none; filter: none; opacity: 1; }
+  15% { filter: brightness(2.4); opacity: .6; }
+  30% { transform: translateY(-8px); filter: brightness(1.4); opacity: 1; }
+  45% { filter: brightness(2); opacity: .5; }
+  60% { transform: translateY(-4px); opacity: 1; }
+}
+.anim-demon-ember-recoil { animation: demon-recoil .6s ease-in-out; }
+@keyframes demon-recoil {
+  0%, 100% { transform: none; filter: none; }
+  20% { transform: translateX(-14px) scale(1.04); filter: brightness(1.7) sepia(1) hue-rotate(-30deg) saturate(3); }
+  50% { transform: translateX(6px); filter: brightness(1.3) sepia(.6) hue-rotate(-30deg) saturate(2); }
+  75% { transform: translateX(-3px); }
+}
 .anim-victory-jump { animation: char-victory .8s ease-in-out 2; }
 @keyframes char-victory { 0% { transform: translateY(0); } 50% { transform: translateY(-20px); } 100% { transform: translateY(0); } }
 .anim-hurt-victory { animation: char-hurt .8s ease-in-out 2; }
@@ -187,9 +215,9 @@
 }
 @media (max-width: 520px) {
   .gm-main { padding-top: 20px; }
-  .sound-btn { left: auto; right: 8px; top: 8px; transform: none; }
-  .skip-btn { left: auto; right: 60px; top: 8px; bottom: auto; }
-  .battle-arena { --u: 2px; height: 190px; padding: 0 12px 16px; }
+  .sound-btn { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .skip-btn { right: 8px; top: 8px; }
+  .battle-arena { --u: 2px; height: 190px; padding: 0 12px 8px; }
   .character-stage { width: 120px; height: 132px; }
   .character-sprite { width: 104px; height: 104px; }
   .character-sprite[src$=".png"] { zoom: .6667; }
@@ -203,7 +231,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hp-bar-fill { transition: none; }
   .bg-city, .bg-ground { animation: none; }
-  .damage-text, .correct-text, .shield-text, [class*="anim-"] { animation-duration: .01s; animation-iteration-count: 1; }
+  .damage-text, .correct-text, .shield-text, .heal-text, [class*="anim-"] { animation-duration: .01s; animation-iteration-count: 1; }
 }
 
 /* umpan balik jawaban dan timer */

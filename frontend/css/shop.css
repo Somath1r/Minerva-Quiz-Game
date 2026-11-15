@@ -18,6 +18,14 @@
 .sh-hint { margin-bottom: 18px; font-size: 16px; color: var(--mv-mute); }
 .sh-hint:empty { display: none; }
 
+/* bagian toko */
+.sh-sec { margin: 26px 0 12px; font-size: 22px; }
+.sh-sec:first-of-type { margin-top: 6px; }
+.sh-swatch { display: block; width: 80px; height: 44px; box-shadow: 0 -3px 0 0 var(--mv-line), 0 3px 0 0 var(--mv-line), -3px 0 0 0 var(--mv-line), 3px 0 0 0 var(--mv-line); }
+.sh-swatch--big { width: 200px; height: 112px; }
+.sh-char { display: block; height: 64px; width: auto; image-rendering: pixelated; }
+.sh-char--big { height: 150px; }
+
 /* daftar bingkai */
 .sh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; list-style: none; margin: 3px; }
 .sh-tile {
@@ -55,6 +63,8 @@
   }
   .sh-stage { grid-row: span 2; padding: 14px 10px 8px; margin: 0; }
   .sh-stage .mv-fr { --u: 3px; --s: 36px; }
+  .sh-swatch--big { width: 64px; height: 36px; }
+  .sh-char--big { height: 48px; }
   .sh-info { min-width: 0; }
   .sh-info h2 { font-size: 20px; margin: 0; }
   .sh-desc { display: none; }
@@ -62,7 +72,8 @@
   .sh-act { grid-column: 2; width: 100%; margin: 0; min-height: 44px; font-size: 17px; }
   .sh-msg { grid-column: 1 / -1; min-height: 0; margin: 0; }
   .sh-msg:empty { display: none; }
-  .sh-main { padding-bottom: 24px; }
+  .sh-main { padding-bottom: 150px; }   /* ruang untuk panel pratinjau yang menempel di bawah */
+  body .snd-float { bottom: 132px; }   /* tombol suara di atas panel, bukan menimpa tombol beli */
 }
 @media (prefers-reduced-motion: reduce) {
   .sh-act, .sh-tile { transition: none; }

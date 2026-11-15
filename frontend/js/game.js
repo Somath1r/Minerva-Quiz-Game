@@ -40,6 +40,97 @@ document.addEventListener('DOMContentLoaded', async () => {
   const characterSprite = $('characterSprite'), enemySprite = $('enemySprite');
   const enemyProjectile = $('enemyProjectile'), floatingIndicator = $('floatingIndicator');
   const battleArena = $('battleArena'), impactDust = $('impactDust');
+  fetch('/api/profile', { credentials: 'same-origin' })   // latar yang dipasang di toko
+    .then((r) => (r.ok ? r.json() : null))
+    .then((p) => { if (p && p.background && p.background !== 'malam') battleArena.dataset.bg = p.background; })
+    .catch(() => {});
+  let fxLayer = null;   // lapisan efek pixelfx; tetap null bila gagal dimuat, lalu dipakai efek lama
+  const fxReady = import('./fxlayer.js').then((m) => m.createLayer(battleArena)).then((l) => { fxLayer = l; }).catch(() => {});
+  const GOLD = ['#2a1a00', '#5c3a00', '#8f5e08', '#c8901a', '#f6c438', '#ffe27a', '#fff3b0', '#ffffff'];
+  async function fxBeam(x0, y0, x1, y1, onHit) {   // laser emas Angel
+    await fxReady;
+    if (!fxLayer || reduceMotion) return false;
+    const u = fxLayer.u(), ang = Math.atan2(y1 - y0, x1 - x0);
+    const charge = fxLayer.play('charge', { x: x0, y: y0 + 28 * u, palette: GOLD });
+    await sleep(ms(400));
+    charge.stop();
+    const beamFx = fxLayer.play('beam', { x: x0, y: y0 + 28 * u, angle: ang, palette: GOLD });
+    await sleep(ms(150));
+    onHit();
+    await sleep(ms(650));
+    beamFx.stop();
+    await sleep(ms(300));
+    return true;
+  }
+  async function fxLava(ex, ground, ew, onHit) {   // pilar api Demon dari tanah di bawah musuh
+    await fxReady;
+    if (!fxLayer || reduceMotion) return false;
+    fxLayer.play('pillar', { x: ex + ew / 2, y: ground, height: 70, stone: '#5f9792' });
+    await sleep(ms(550));
+    onHit();
+    await sleep(ms(1000));
+    return true;
+  }
+  async function fxFireball(x0, y0, x1, y1, ground, onHit) {   // bola api Mage terbang ke musuh lalu meledak
+    await fxReady;
+    if (!fxLayer || reduceMotion) return false;
+    const u = fxLayer.u(), T = ms(480), fx = fxLayer.play('fireball', { x: x0, y: y0, radius: 7, speed: 150 });
+    const t0 = performance.now();
+    await new Promise((done) => {
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / T);
+        fx.options.x = (x0 + (x1 - x0) * k) / u;
+        fx.options.y = (y0 + (y1 - y0) * k) / u;
+        if (k < 1) requestAnimationFrame(step); else done();
+      };
+      requestAnimationFrame(step);
+    });
+    fx.stop();
+    const boom = fxLayer.play('boom', { x: x1, y: ground, size: 0.55 });
+    onHit();
+    await sleep(ms(700));
+    boom.stop();
+    return true;
+  }
+    async function fxArrow(x0, y0, x1, y1, onHit) {   // anak panah Archer terbang lurus ke musuh
+    await fxReady;
+    if (!fxLayer || reduceMotion) return false;
+    const u = fxLayer.u(), T = ms(280), ang = Math.atan2(y1 - y0, x1 - x0), fx = fxLayer.play('arrow', { x: x0, y: y0, angle: ang });
+    const t0 = performance.now();
+    await new Promise((done) => {
+      const step = (now) => {
+        const k = Math.min(1, (now - t0) / T);
+        fx.options.x = (x0 + (x1 - x0) * k) / u;
+        fx.options.y = (y0 + (y1 - y0) * k) / u;
+        if (k < 1) requestAnimationFrame(step); else done();
+      };
+      requestAnimationFrame(step);
+    });
+    fx.stop();
+    onHit();
+    return true;
+  }
+  function fxSpark(x1, y1, aim) {   // percikan hit di muka musuh (Knight dan Archer)
+    if (fxLayer && !reduceMotion) fxLayer.play('spark', { x: x1, y: y1 + 20 * fxLayer.u(), aim: aim || 0 });
+  }
+    async function fxSlash(cx, cy, onHit) {   // tebasan melengkung Knight di badan musuh
+    await fxReady;
+    if (!fxLayer || reduceMotion) return false;
+    const u = fxLayer.u();
+    fxLayer.play('slash', { x: cx - 6 * u, y: cy + 26 * u, radius: 30 });
+    await sleep(ms(60));
+    onHit();
+    await sleep(ms(350));
+    return true;
+  }
+  async function fxHeal() {  // cincin hijau dan tanda plus di kaki karakter saat Angel memulihkan HP
+    await fxReady;
+    if (!fxLayer || reduceMotion) return;
+    const ar = battleArena.getBoundingClientRect(), r = characterSprite.getBoundingClientRect();
+    const fx = fxLayer.play('heal', { x: r.left - ar.left + r.width / 2, y: r.bottom - ar.top - 4, reach: 34 });
+    await sleep(ms(1300));
+    fx.stop();
+  }
   const questionIndexBadge = $('questionIndexBadge'), timerText = $('timerText'), progressPill = $('progressPill');
   const timerFill = $('timerFill');
   const questionText = $('questionText'), optionsList = $('optionsList'), gameMsg = $('gameMsg'), btnBack = $('btnBack');
@@ -58,26 +149,47 @@ document.addEventListener('DOMContentLoaded', async () => {
   const WALK_ON = true;   
   let walkTick = 0, walkEnd = 0, walkStep = 0, enterAnim = null;
   const canWalk = () => !!character && /_idle\.png$/.test(character.sprite_idle);
+  const isFlyer = () => canWalk() && /angel|demon/.test(character.sprite_idle);   // terbang: 6 bingkai
+  const walkFrames = () => (isFlyer() ? 6 : 4);
   const walkSrc = (n) => character.sprite_idle.replace(/_idle\.png$/, `_walk${n}.png`);
-  function preloadWalk() { if (canWalk()) [1, 2, 3, 4].forEach((n) => { new Image().src = walkSrc(n); }); }
+  const landSrc = () => character.sprite_idle.replace(/_idle\.png$/, '_land.png');
+  const hasLand = () => isFlyer() && /demon/.test(character.sprite_idle);
+  function preloadWalk() { if (canWalk()) { for (let n = 1; n <= walkFrames(); n++) new Image().src = walkSrc(n); if (hasLand()) new Image().src = landSrc(); } }
   function stopWalk() {
     clearInterval(walkTick);
     clearTimeout(walkEnd);
     if (enterAnim) { enterAnim.finish(); enterAnim = null; }
     battleArena.classList.remove('is-walking');
-    if (canWalk() && /_walk\d\.png$/.test(characterSprite.getAttribute('src') || '')) characterSprite.src = character.sprite_idle;
+    if (canWalk() && /_(walk\d|land)\.png$/.test(characterSprite.getAttribute('src') || '')) characterSprite.src = character.sprite_idle;
+  }
+  function endWalk() {   // terbang: turun dulu ke pose mendarat, baru berdiri
+    clearInterval(walkTick);
+    if (!hasLand()) { stopWalk(); return; }
+    characterSprite.src = landSrc();
+    walkEnd = setTimeout(() => { stopWalk(); const r = characterSprite.getBoundingClientRect(), ar = battleArena.getBoundingClientRect(); puff(r.left - ar.left + r.width / 2, r.bottom - ar.top - 10); }, 260);
   }
   function startWalk() {
     stopWalk();
-    if (reduceMotion || !WALK_ON) return;
-    enterAnim = enemySprite.animate([{ transform: 'translateX(320px)' }, { transform: 'none' }], { duration: 800, easing: 'ease-in-out' });
+    if (reduceMotion || !(WALK_ON || isFlyer())) return;
+    const fromRight = Math.ceil(battleArena.getBoundingClientRect().right - enemySprite.getBoundingClientRect().left) + 8;   // mulai di luar tepi kanan arena
+    enterAnim = enemySprite.animate(
+  [
+    { translate: `${fromRight}px 0` },
+    { translate: '0px 0' }
+  ],
+  {
+    duration: 800,
+    easing: 'ease-out',
+    fill: 'both'
+  }
+);
     battleArena.classList.add('is-walking');
     walkStep = 0;
     if (canWalk()) {
       characterSprite.src = walkSrc(1);
-      walkTick = setInterval(() => { characterSprite.src = walkSrc(1 + (++walkStep % 4)); }, 130);
+      walkTick = setInterval(() => { characterSprite.src = walkSrc(1 + (++walkStep % walkFrames())); }, 130);
     }
-    walkEnd = setTimeout(stopWalk, WALK_MS);
+    walkEnd = setTimeout(endWalk, WALK_MS);
   }
 
   function say(text, isError) {
@@ -341,6 +453,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     return { anim, done: anim.finished.catch(() => {}), x: x1, y: y1 };
   }
 
+  function shake(px) {   // goyang kotak arena (karakter, musuh, latar) sesaat saat kena hit
+    if (reduceMotion) return;
+    const p = px * ((parseFloat(getComputedStyle(battleArena).getPropertyValue('--u')) || 3) / 3);
+    battleArena.animate([
+      { transform: 'none' },
+      { transform: `translate(${-p}px, ${p / 2}px)` },
+      { transform: `translate(${p}px, ${-p / 2}px)` },
+      { transform: `translate(${-p / 2}px, 0)` },
+      { transform: `translate(${p / 3}px, ${p / 3}px)` },
+      { transform: 'none' }
+    ], { duration: 300, easing: 'ease-out' });
+  }
   async function puff(x, y) {
     impactDust.hidden = false;
     for (const src of DUST) {
@@ -382,13 +506,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   const ARROW = ['............o...', 'ww..........oso.', 'wwaaaaaaaaaaasss', 'wwaaaaaaaaaaasss', 'ww..........oso.', '............o...'];
   const lunge = (x) => [{ transform: 'none' }, { transform: `translateX(${x}px)` }, { transform: 'none' }];
   const ATK = {   // pose = gerak karakter, ms = lama terbang, lift = lengkung lintasan
-    knight: { fx: [pixels(crescent())], pose: lunge(24), poseMs: 280, ms: 360, lift: 0 },
-    archer: { fx: [pixels(ARROW)], pose: lunge(-10), poseMs: 260, ms: 280, lift: 0 },
-    mage: { fx: [pixels(fireball(0)), pixels(fireball(1))], pose: [{ transform: 'none' }, { transform: 'translateY(-14px)' }, { transform: 'translateY(-14px)' }, { transform: 'none' }], poseMs: 320, ms: 520, lift: 24 },
+    knight: { fx: [pixels(crescent())], pose: lunge(24), poseMs: 280, ms: 360, lift: 0, melee: true },
+    archer: { fx: [pixels(ARROW)], pose: lunge(-10), poseMs: 260, ms: 280, lift: 0},
+    mage: { fx: [pixels(fireball(0)), pixels(fireball(1))], pose: [{ transform: 'none' }, { transform: 'translateY(-14px)' }, { transform: 'translateY(-14px)' }, { transform: 'none' }], poseMs: 320, 
+      ms: 520, lift: 24, fireball: true },
   };
   // Angel dan Demon: gambar dari berkas (assets/fx). Cadangan bila berkas belum ada: bola api Mage.
-  ATK.angel = { fx: ATK.mage.fx, pose: [{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], poseMs: 340, ms: 560, lift: 14 };
-  ATK.demon = { fx: ATK.mage.fx, pose: lunge(18), poseMs: 280, ms: 440, lift: 10 };
+  ATK.angel = { fx: ATK.mage.fx, pose: [{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'translateY(-10px)' }, { transform: 'none' }], poseMs: 900, ms: 560, lift: 14, beam: true };
+ ATK.demon = { fx: ATK.mage.fx, pose: [{ transform: 'none' }, { transform: 'translateY(-8px)' }, { transform: 'translateY(-8px)' }, { transform: 'none' }], poseMs: 1300, ms: 440, lift: 10, lava: true };
   // Aset gambar (opsional) menimpa versi kode bila ada: efek di assets/fx, pose serang di assets/characters/<tipe>_attack.png.
   // Berkas belum ada = tetap memakai gambar dari kode di atas, game tidak rusak.
   const loadImg = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -405,6 +530,82 @@ document.addEventListener('DOMContentLoaded', async () => {
   Object.assign(heroFx.style, { position: 'absolute', zIndex: 3, left: 0, top: 0, opacity: 0, pointerEvents: 'none', imageRendering: 'pixelated' });
   battleArena.appendChild(heroFx);
 
+  // Angel: laser kuning seperti warna cincinnya. Cahaya berkumpul di tangan, lalu menembak lurus ke musuh.
+  async function beam(x0, y0, x1, y1, u, onHit) {
+    const L = Math.hypot(x1 - x0, y1 - y0), rot = `rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
+    const root = document.createElement('div');
+    root.setAttribute('aria-hidden', 'true');
+    Object.assign(root.style, { position: 'absolute', zIndex: 3, left: `${x0}px`, top: `${y0}px`, width: '0', height: '0', pointerEvents: 'none' });
+    const layer = (h, color) => {
+      const d = document.createElement('div');
+      Object.assign(d.style, { position: 'absolute', left: '0', top: `${-h / 2}px`, width: `${L}px`, height: `${h}px`, background: color, transformOrigin: '0 50%', transform: `${rot} scaleX(0)` });
+      root.appendChild(d);
+      return d;
+    };
+    const outer = layer(12 * u, 'rgba(246, 196, 56, .6)'), mid = layer(7 * u, '#ffe27a'), core = layer(3 * u, '#fffdf0');
+    const r = 7 * u, orb = document.createElement('div');
+    Object.assign(orb.style, { position: 'absolute', left: `${-r}px`, top: `${-r}px`, width: `${2 * r}px`, height: `${2 * r}px`, background: 'radial-gradient(#fffdf0 25%, #ffe27a 55%, #f6c438 100%)', clipPath: 'polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%)' });
+    root.appendChild(orb);
+    battleArena.appendChild(root);
+    orb.animate([{ transform: 'scale(.2)' }, { transform: 'scale(1)' }], { duration: ms(320), easing: 'ease-out', fill: 'forwards' });
+    await sleep(ms(320));
+    const grow = (el) => el.animate([{ transform: `${rot} scaleX(0)` }, { transform: `${rot} scaleX(1)` }], { duration: ms(160), easing: 'ease-out', fill: 'forwards' });
+    [outer, mid, core].forEach(grow);
+    await sleep(ms(160));
+    onHit();
+    outer.animate([{ opacity: .45 }, { opacity: .85 }, { opacity: .45 }], { duration: 120, iterations: 3 });
+    orb.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 120, iterations: 3 });
+    await sleep(ms(360));
+    await root.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(160), fill: 'forwards' }).finished.catch(() => {});
+    root.remove();
+  }
+  // Demon: merapal, tanah di bawah musuh retak bercahaya, lalu magma menyembur naik dan hilang ke atas.
+  async function lava(ex, ground, ew, eh, u, onHit) {
+    const w = Math.round(ew * 0.8), H = Math.round(eh * 1.45), cx = ex + ew / 2;
+    const root = document.createElement('div');
+    root.setAttribute('aria-hidden', 'true');
+    Object.assign(root.style, { position: 'absolute', zIndex: 3, left: `${cx - w / 2}px`, top: `${ground - H}px`, width: `${w}px`, height: `${H}px`, pointerEvents: 'none' });
+    const crack = document.createElement('div');
+    Object.assign(crack.style, { position: 'absolute', left: `${-w * 0.1}px`, bottom: `${-u}px`, width: `${w * 1.2}px`, height: `${3 * u}px`, background: '#ffb02e', boxShadow: '0 0 12px 3px #ff6a1a', transform: 'scaleX(0)' });
+    const col = document.createElement('div');
+    Object.assign(col.style, { position: 'absolute', inset: '0' });
+    const JAG = 'polygon(0 100%, 0 14%, 12% 5%, 25% 16%, 38% 0, 50% 11%, 62% 3%, 75% 16%, 88% 6%, 100% 14%, 100% 100%)';
+    const layer = (frac, wfrac, color) => {
+      const d = document.createElement('div'), lw = Math.round(w * wfrac);
+      Object.assign(d.style, { position: 'absolute', bottom: '0', left: `${Math.round((w - lw) / 2)}px`, width: `${lw}px`, height: `${Math.round(H * frac)}px`, background: color, clipPath: JAG, transformOrigin: '50% 100%', transform: 'scaleY(0)' });
+      col.appendChild(d);
+      return d;
+    };
+    const layers = [layer(1, 1, '#b3260f'), layer(.86, .72, '#ff6a1a'), layer(.64, .4, '#ffd23f')];
+    root.append(crack, col);
+    battleArena.appendChild(root);
+    crack.animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 1 }], { duration: ms(300), easing: 'ease-out', fill: 'forwards' });
+    await sleep(ms(300));
+    layers.forEach((d) => d.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: ms(200), easing: 'cubic-bezier(.2, .9, .3, 1)', fill: 'forwards' }));
+    await sleep(ms(200));
+    onHit();
+    layers.forEach((d, i) => d.animate([{ scale: '1 1' }, { scale: `${.9 - i * .05} 1.05` }, { scale: '1 1' }], { duration: 140, iterations: 3, easing: 'steps(2)' }));
+    for (let i = 0; i < 14; i++) {   // percikan magma ikut naik
+      const s = document.createElement('div'), sz = (i % 3 + 1) * u;
+      Object.assign(s.style, { position: 'absolute', left: `${Math.round(Math.random() * w)}px`, bottom: `${Math.round(Math.random() * H * 0.3)}px`, width: `${sz}px`, height: `${sz}px`, background: i % 2 ? '#ffd23f' : '#ff6a1a' });
+      root.appendChild(s);
+      s.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: `translateY(${-Math.round(H * (0.5 + Math.random() * 0.6))}px)`, opacity: 0 }], { duration: ms(500 + Math.random() * 500), delay: Math.random() * 250, easing: 'ease-out', fill: 'forwards' });
+    }
+    await sleep(ms(320));
+    crack.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(300), fill: 'forwards' });
+    await col.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: `translateY(${-Math.round(H * 0.55)}px)`, opacity: 0 }], { duration: ms(420), easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+    await sleep(ms(260));
+    root.remove();
+  }
+  function hitEnemy(x1, y1, power, noSpark) {
+    sfx('enemyHit');
+    setImp('hurt');
+    shake(power);
+    enemySprite.animate([{ transform: 'none' }, { transform: 'translateX(9px)' }, { transform: 'translateX(-6px)' }, { transform: 'none' }], { duration: ms(260), easing: 'ease-in-out' });
+    puff(x1, y1);
+    if (power === 4 && !noSpark) fxSpark(x1, y1);
+  }
+
   async function attack() {
     const kind = ((character && /knight|archer|mage|angel|demon/.exec(character.sprite_idle)) || ['knight'])[0], k = ATK[kind];
     const u = parseFloat(getComputedStyle(battleArena).getPropertyValue('--u')) || 3;
@@ -417,6 +618,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (k.img) characterSprite.src = k.img;
     sfx({ knight: 'slash', archer: 'arrow', mage: 'fire', angel: 'shield', demon: 'fire' }[kind]);
     await sleep(ms(130));
+    if (k.melee) {   // Knight: tanpa gambar tebasan, hanya efek kena di musuh
+      await sleep(ms(120));
+      const cut = await fxSlash(x1 + e.width * 0.1, e.top - a.top + e.height * 0.5, () => { hitEnemy(x1, y1, 4, true); fxSpark(x1, y1, -0.6); });
+      if (!cut) hitEnemy(x1, y1, 4);
+      await sleep(ms(150));
+      if (k.img && character) characterSprite.src = character.sprite_idle;
+      return;
+    }
+    if (k.beam) {   // laser: tidak memakai peluru terbang
+      if (!(await fxBeam(x0, y0, x1, y1, () => hitEnemy(x1, y1, 6)))) await beam(x0, y0, x1, y1, u, () => hitEnemy(x1, y1, 6));
+      if (k.img && character) characterSprite.src = character.sprite_idle;
+      return;
+    }
+    if (k.slash && await fxSlash(x1 + e.width * 0.1, e.top - a.top + e.height * 0.5, () => hitEnemy(x1, y1, 4, true))) {
+      if (k.img && character) characterSprite.src = character.sprite_idle;
+      return;
+    }
+    if (k.arrow && await fxArrow(x0, y0, x1, y1, () => hitEnemy(x1, y1, 4))) {
+      if (k.img && character) characterSprite.src = character.sprite_idle;
+      return;
+    }
+    if (k.fireball && await fxFireball(x0, y0, x1, y1, e.bottom - a.top, () => hitEnemy(x1, y1, 5))) {
+      if (k.img && character) characterSprite.src = character.sprite_idle;
+      return;
+    }
+    if (k.lava) {  // magma menyembur dari tanah di bawah musuh
+      if (!(await fxLava(e.left - a.left, e.bottom - a.top, e.width, () => hitEnemy(x1, y1, 6)))) await lava(e.left - a.left, e.bottom - a.top, e.width, e.height, u, () => hitEnemy(x1, y1, 6));
+      if (k.img && character) characterSprite.src = character.sprite_idle;
+      return;
+    }
     const frames = Array.from({ length: N + 1 }, (_, i) => {
       const t = i / N;
       return { left: `${snap(x0 + (x1 - x0) * t - f.w * u / 2)}px`, top: `${snap(y0 + (y1 - y0) * t - 4 * k.lift * t * (1 - t) - f.h * u / 2)}px`, easing: 'linear' };
@@ -430,10 +661,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     heroFx.style.opacity = '0';
     fly.cancel();
     if (k.img && character) characterSprite.src = character.sprite_idle;
-    sfx('enemyHit');
-    setImp('hurt');
-    enemySprite.animate([{ transform: 'none' }, { transform: 'translateX(9px)' }, { transform: 'translateX(-6px)' }, { transform: 'none' }], { duration: ms(260), easing: 'ease-in-out' });
-    puff(x1, y1);
+    hitEnemy(x1, y1, 4);
   }
 
   // ---------- Akhir classic: imp kalah atau kabur, lalu peti harta ----------
@@ -501,7 +729,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       await pause(sleep(ms(500)));   // jeda sebelum peti datang
       const cw = 192 * k, ch = 144 * k;
       const chest = fxImg(CHEST[0], cw, ch, cx - cw / 2, ground - ch);
-      await pause(chest.animate([{ transform: `translateY(${-70 * k}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ms(650), easing: 'ease-in-out' }).finished.catch(() => {}));
+      await pause(chest.animate([
+        { transform: `translateY(${-110 * k}px)`, opacity: 0, easing: 'ease-in' },
+        { transform: 'none', opacity: 1, offset: .55, easing: 'ease-out' },
+        { transform: `translateY(${-10 * k}px)`, offset: .78, easing: 'ease-in' },
+        { transform: 'none', opacity: 1 }
+      ], { duration: ms(700) }).finished.catch(() => {}));   // jatuh, memantul kecil, diam di jalan
       puff(cx, ground - 12 * k);
       sfx('chest');
       for (const src of CHEST.slice(1)) { await pause(sleep(300)); chest.src = src; }
@@ -588,7 +821,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (d.is_correct) {
       impBusy = true;
       await attack();
-      showFloat('Benar', 'correct');
+      if (d.heal_gained > 0) { fxHeal(); updateHp(d.hp_after); showFloat(`Benar, +${d.heal_gained} HP`, 'heal'); } else showFloat('Benar', 'correct');   // Angel memulihkan HP
       sfx('correct');
       if (character) characterSprite.src = character.sprite_win;
       characterSprite.className = 'character-sprite anim-victory-jump';
@@ -610,6 +843,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         characterSprite.className = 'character-sprite anim-shield-break';
         showFloat('Perisai pecah!', 'shield');
         sfx('shieldBreak');
+        shake(3);
         shieldBreak();
         puff(shot.x, shot.y);
         await sleep(1000);
@@ -622,6 +856,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       characterSprite.className = cls;
       showFloat(`${timedOut ? 'Waktu habis' : 'Salah'}, -${d.damage_taken} HP`, 'damage');
       sfx('heroHit');
+      shake(6);
       updateHp(d.hp_after);
       puff(shot.x, shot.y);
       await sleep(1000);
@@ -660,7 +895,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     floatingIndicator.className = 'floating-indicator';
     void floatingIndicator.offsetWidth;
     floatingIndicator.textContent = text;
-    floatingIndicator.className = `floating-indicator ${type === 'damage' ? 'damage-text' : type === 'shield' ? 'shield-text' : 'correct-text'}`;
+    floatingIndicator.className = `floating-indicator ${type === 'damage' ? 'damage-text' : type === 'shield' ? 'shield-text' : type === 'heal' ? 'heal-text' : 'correct-text'}`;
   }
 
   // ---------- Hasil ----------

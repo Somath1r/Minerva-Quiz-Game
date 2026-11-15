@@ -112,8 +112,7 @@
     document.head.appendChild(css);
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'snd-float';
-    const paint = () => { b.innerHTML = icon(st.mute ? 'mute' : 'sound'); b.title = b.ariaLabel = st.mute ? 
-        'Suara mati, tekan untuk menyalakan' : 'Suara hidup, tekan untuk mematikan'; b.classList.toggle('is-off', st.mute); };
+    const paint = () => { b.innerHTML = icon(st.mute ? 'mute' : 'sound'); b.title = b.ariaLabel = st.mute ? 'Suara mati, tekan untuk menyalakan' : 'Suara hidup, tekan untuk mematikan'; b.classList.toggle('is-off', st.mute); };
     b.addEventListener('click', () => { toggleMute(); paint(); });
     paint(); document.body.appendChild(b);
     if (!wantMusic) music('menu');

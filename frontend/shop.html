@@ -23,21 +23,26 @@
 
   <main class="mv-main sh-main">
     <h1>Toko</h1>
-    <p class="sh-lead">Beli bingkai untuk avatarmu dengan koin dari mode Survival. Bingkai hanya mengubah tampilan, tidak memengaruhi permainan.</p>
+    <p class="sh-lead">Belanjakan koin dari mode Survival. Bingkai dan latar hanya mengubah tampilan. Karakter Angel dan Demon punya kemampuan sendiri, dan dipilih saat mulai main.</p>
 
     <div class="mv-card sh-note" id="shNote" hidden></div>
 
     <div class="sh-layout" id="shLayout" hidden>
       <section class="sh-list" aria-labelledby="shListTitle">
         <div class="sh-head">
-          <h2 id="shListTitle">Bingkai</h2>
+          <h2 id="shListTitle">Isi toko</h2>
           <p class="sh-coins" aria-live="polite">
             <span class="sh-coin" aria-hidden="true"></span>
             <span><strong id="shCoins">0</strong> koin</span>
           </p>
         </div>
         <p class="sh-hint" id="shHint"></p>
-        <ul class="sh-grid" id="shGrid" role="list"></ul>
+        <h3 class="sh-sec">Bingkai</h3>
+        <ul class="sh-grid" id="shGridFrame" role="list"></ul>
+        <h3 class="sh-sec">Latar</h3>
+        <ul class="sh-grid" id="shGridBg" role="list"></ul>
+        <h3 class="sh-sec">Karakter</h3>
+        <ul class="sh-grid" id="shGridChar" role="list"></ul>
       </section>
 
       <aside class="mv-card sh-preview" aria-labelledby="shName">

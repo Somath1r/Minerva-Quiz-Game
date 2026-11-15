@@ -1,4 +1,4 @@
-/* TOKO BINGKAI. Data dari GET /api/shop, beli lewat POST /api/shop/buy, pasang lewat POST /api/shop/equip. */
+/* TOKO: bingkai, latar, karakter. Data dari GET /api/shop, beli lewat POST /api/shop/buy, pasang lewat POST /api/shop/equip. */
 (function () {
   'use strict';
 
@@ -8,6 +8,13 @@
   var canBuy = false;       // false untuk tamu
   var initial = '?';
   var tiles = {};           // id -> { btn, tag }
+  var GRIDS = { frame: 'shGridFrame', background: 'shGridBg', character: 'shGridChar' };
+  var BG_SWATCH = {   // pratinjau latar sementara dari warna, sampai gambar latarnya dipasang
+    malam: 'linear-gradient(#0d2a2e 0 55%, #1b4a4f 55% 78%, #2b3a3a 78%)',
+    siang: 'linear-gradient(#7ec8f0 0 55%, #b9d9e8 55% 78%, #8a8f8f 78%)',
+    sore: 'linear-gradient(#f08a4b 0 55%, #7a3b4f 55% 78%, #3b2f3f 78%)',
+    padang: 'linear-gradient(#f4d58a 0 55%, #e0b25c 55% 78%, #c48f45 78%)'
+  };
   var busy = false;
 
   function avatar(frameId, unit, side) {
@@ -26,6 +33,26 @@
     frame.appendChild(inner);
     wrap.appendChild(frame);
     return wrap;
+  }
+
+  // gambar kecil sesuai jenis barang: bingkai (avatar), latar (kotak warna), karakter (sprite berdiri)
+  function visual(item, big) {
+    if (item.kind === 'background') {
+      var sw = document.createElement('span');
+      sw.className = 'sh-swatch' + (big ? ' sh-swatch--big' : '');
+      sw.style.background = BG_SWATCH[item.id] || BG_SWATCH.malam;
+      sw.setAttribute('aria-hidden', 'true');
+      return sw;
+    }
+    if (item.kind === 'character') {
+      var img = document.createElement('img');
+      img.className = 'sh-char' + (big ? ' sh-char--big' : '');
+      img.alt = '';
+      img.src = 'assets/characters/' + item.id + '_idle.png';
+      img.addEventListener('error', function () { img.style.visibility = 'hidden'; });
+      return img;
+    }
+    return big ? avatar(item.id) : avatar(item.id, 3, 44);
   }
 
   function find(id) { return shop.items.filter(function (i) { return i.id === id; })[0]; }
@@ -50,15 +77,14 @@
   }
 
   function buildTiles() {
-    var grid = $('shGrid');
-    grid.replaceChildren();
+    Object.keys(GRIDS).forEach(function (k) { $(GRIDS[k]).replaceChildren(); });
     tiles = {};
     shop.items.forEach(function (item) {
       var li = document.createElement('li');
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'sh-tile';
-      btn.appendChild(avatar(item.id, 3, 44));
+      btn.appendChild(visual(item, false));
       var name = document.createElement('span');
       name.className = 'sh-tile-name';
       name.textContent = item.name;
@@ -68,7 +94,7 @@
       btn.appendChild(tag);
       btn.addEventListener('click', function () { select(item.id); });
       li.appendChild(btn);
-      grid.appendChild(li);
+      $(GRIDS[item.kind] || GRIDS.frame).appendChild(li);
       tiles[item.id] = { btn: btn, tag: tag };
     });
   }
@@ -91,21 +117,22 @@
     });
 
     var it = find(selected);
-    $('shStage').replaceChildren(avatar(it.id));
+    $('shStage').replaceChildren(visual(it, true));
     $('shName').textContent = it.name;
     $('shDesc').textContent = it.description;
     $('shState').textContent = it.equipped ? 'Terpasang' : it.owned ? 'Dimiliki' : it.price + ' koin';
 
     var act = $('shAct');
     act.disabled = busy;
-    if (it.equipped) { act.textContent = 'Terpasang'; act.disabled = true; }
+    if (it.kind === 'character' && it.owned) { act.textContent = 'Dimiliki: pilih saat mulai main'; act.disabled = true; }
+    else if (it.equipped) { act.textContent = 'Terpasang'; act.disabled = true; }
     else if (it.owned) act.textContent = 'Pasang';
     else if (!canBuy) { act.textContent = 'Masuk untuk membeli'; act.disabled = true; }
     else if (shop.coins < it.price) { act.textContent = 'Koin kurang ' + (it.price - shop.coins); act.disabled = true; }
     else act.textContent = 'Beli ' + it.price + ' koin';
 
     $('shHint').textContent = !canBuy
-      ? 'Kamu masuk sebagai tamu. Tamu bisa melihat bingkai, tetapi hanya akun yang masuk yang bisa membeli.'
+      ? 'Kamu masuk sebagai tamu. Tamu bisa melihat isi toko, tetapi hanya akun yang masuk yang bisa membeli.'
       : shop.coins === 0
         ? 'Kumpulkan koin lewat mode Survival. Setiap poin yang kamu amankan jadi satu koin.'
         : '';
@@ -113,7 +140,7 @@
 
   async function act() {
     var it = find(selected);
-    if (busy || it.equipped) return;
+    if (busy || it.equipped || (it.kind === 'character' && it.owned)) return;
     var buying = !it.owned;
     busy = true;
     update();
@@ -126,6 +153,7 @@
       var data = await res.json().catch(function () { return {}; });
       if (!res.ok) throw new Error(data.error || 'Permintaan gagal. Coba lagi.');
       shop = data;
+      selected = it.id;
       say(it.name + (buying ? ' dibeli.' : ' dipasang.'));
     } catch (err) {
       say(err instanceof TypeError ? 'Tidak bisa terhubung ke server. Coba lagi.' : err.message, true);

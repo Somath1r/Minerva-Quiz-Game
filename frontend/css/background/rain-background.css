@@ -55,7 +55,7 @@
 }
 
 /* Pastikan seluruh konten berada di atas background */
-body > :not(.rain-scene):not(.pixel-lightning) {
+body > :not(.rain-scene):not(.pixel-lightning):not(.snd-float) {
     position: relative;
     z-index: 1;
 }

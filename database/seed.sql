@@ -26,9 +26,9 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- 2. Data Karakter (Minimal 3: Knight, Archer, Mage)
 INSERT INTO `characters` (`id`, `name`, `type`, `sprite_idle`, `sprite_hit`, `sprite_win`) VALUES
-(1, 'Knight Valerius', 'knight', 'assets/characters/knight_idle.svg', 'assets/characters/knight_hit.svg', 'assets/characters/knight_win.svg'),
-(2, 'Archer Lyanna', 'archer', 'assets/characters/archer_idle.svg', 'assets/characters/archer_hit.svg', 'assets/characters/archer_win.svg'),
-(3, 'Mage Zephyr', 'mage', 'assets/characters/mage_idle.svg', 'assets/characters/mage_hit.svg', 'assets/characters/mage_win.svg');
+(1, 'Knight Valerius', 'knight', 'assets/characters/knight_idle.png', 'assets/characters/knight_hit.png', 'assets/characters/knight_win.png'),
+(2, 'Archer Lyanna', 'archer', 'assets/characters/archer_idle.png', 'assets/characters/archer_hit.png', 'assets/characters/archer_win.png'),
+(3, 'Mage Zephyr', 'mage', 'assets/characters/mage_idle.png', 'assets/characters/mage_hit.png', 'assets/characters/mage_win.png');
 
 -- 3. Data Kuis Contoh (1 Kuis dengan 5 Pertanyaan seputar Konsep OOP)
 INSERT INTO `quizzes` (`id`, `title`, `description`) VALUES

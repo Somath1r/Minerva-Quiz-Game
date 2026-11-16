@@ -8,7 +8,7 @@ const std::vector<ShopItem>& ShopCatalog::items() {
         {"perak",    "Perak",           "Bingkai perak dengan garis dalam tipis.",       400},
         {"zamrud",   "Zamrud",          "Bingkai hijau zamrud berlapis dua.",            700},
         {"mahkota",  "Mahkota Minerva", "Bingkai emas dengan mahkota di atasnya.",       1200},
-        {"angel",    "Angel",           "Penyembuh: pulih 5 HP tiap jawaban benar, poin +5%.",   600, "character"},
+        {"angel",    "Angel",           "Penyembuh (survival): pulih 8 HP tiap 3 jawaban benar, poin +5%.",   600, "character"},
         {"demon",    "Demon",           "Tangguh: HP maksimal 125, poin +5%.",                   600, "character"},
         {"malam",    "Kota Malam",      "Latar bawaan. Dimiliki semua pemain.",                  0,   "background"},
         {"siang",    "Kota Siang",      "Latar kota di bawah matahari tengah hari.",             300, "background"},

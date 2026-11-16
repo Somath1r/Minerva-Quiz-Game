@@ -14,8 +14,9 @@ public:
     std::string getHitAnimation() const override;
     std::string getSpecialTrait() const override;
 
-    // Skill pasif: pulih 5 HP tiap jawaban benar, poin 5% lebih banyak (survival)
-    int healOnCorrect() const override { return 5; }
+    // Skill pasif (hanya mode survival): pulih 8 HP tiap 3 jawaban benar, poin 5% lebih banyak
+    int healOnCorrect() const override { return 7; }
+    int healEvery() const override { return 3; }
     int pointsPercent() const override { return 105; }
 };
 

@@ -9,5 +9,5 @@ std::string Angel::getHitAnimation() const {
 }
 
 std::string Angel::getSpecialTrait() const {
-    return "Penyembuh: tiap jawaban benar memulihkan 5 HP (tidak melebihi HP maksimal), dan poin survival 5% lebih banyak.";
+        return "Penyembuh: di mode survival, tiap 3 jawaban benar memulihkan 8 HP (tidak melebihi HP maksimal), dan poin survival 5% lebih banyak.";
 }

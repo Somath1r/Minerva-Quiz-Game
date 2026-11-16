@@ -35,7 +35,7 @@ public:
     // Undian peluang menghindar (0..99). Tes menyuntikkan nilai tetap.
 
 private:
-    struct Skill { int damagePct = 100, pointsPct = 100, heal = 0; bool shield = false; };
+    struct Skill { int damagePct = 100, pointsPct = 100, heal = 0, healEvery = 0; bool shield = false; };
     Skill skillOf(int characterId);   // skill pasif karakter (polimorfisme)
     nlohmann::json questionView(const SurvivalRow& run, const Question& q);
     nlohmann::json checkpointView(const SurvivalRow& run, int heal);

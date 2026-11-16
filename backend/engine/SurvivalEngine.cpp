@@ -15,6 +15,7 @@ SurvivalEngine::Skill SurvivalEngine::skillOf(int characterId) {
         s.pointsPct = c->pointsPercent();
         s.shield = c->hasShield();
         s.heal = c->healOnCorrect();
+        s.healEvery = c->healEvery();
     }
     return s;
 }
@@ -191,8 +192,10 @@ EngineReply SurvivalEngine::answer(const std::string& ownerHash, int runId, int 
         gained = SurvivalRules::scaled(SurvivalRules::pointsPerCorrect(run.round), skill.pointsPct);
         run.pouch += gained;
         run.correctTotal++;
-        healed = std::max(0, std::min(skill.heal, run.maxHp - run.hp));   // skill Angel: pulih tiap jawaban benar, tidak melebihi HP maksimal
-        run.hp += healed;
+        if (skill.healEvery > 0 && run.correctTotal % skill.healEvery == 0) {   // skill Angel: pulih tiap N jawaban benar, tidak melebihi HP maksimal
+            healed = std::max(0, std::min(skill.heal, run.maxHp - run.hp));
+            run.hp += healed;
+        }
     } else if (skill.shield && repo_.wrongInRound(run.id, run.round) == 0) {
         shieldBroken = true;   // skill Mage: perisai menahan serangan pertama yang salah di ronde ini, HP tetap
     } else {

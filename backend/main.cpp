@@ -2,6 +2,8 @@
 #include <csignal>
 #include <algorithm>
 #include <cctype>
+#include <exception>
+#include <stdexcept>
 #include "config.h"
 #include "db.h"
 #include "include/httplib.h"
@@ -75,7 +77,14 @@ static void configureSecurity(httplib::Server& svr) {
     });
 
     // Kesalahan tak terduga: jangan bocorkan detail internal ke klien
-    svr.set_exception_handler([](const httplib::Request&, httplib::Response& res, std::exception_ptr) {
+    svr.set_exception_handler([](const httplib::Request&, httplib::Response& res, std::exception_ptr ep) {
+        try { if (ep) std::rethrow_exception(ep); }
+        catch (const std::out_of_range&) {   // ID di URL terlalu besar: anggap tidak ada
+            res.status = 404;
+            res.set_content("{\"error\":\"Data tidak ditemukan.\"}", "application/json");
+            return;
+        }
+        catch (...) {}
         res.status = 500;
         res.set_content("{\"error\":\"Terjadi kesalahan di server.\"}", "application/json");
     });

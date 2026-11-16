@@ -54,7 +54,8 @@ nlohmann::json RunEngine::questionView(const RunRow& run, const Question& q) con
 
 EngineReply RunEngine::start(const std::string& ownerHash, int userId, const std::string& playerName,
                              int quizId, int characterId, int count, std::mt19937& rng) {
-    if (runRepo_.recentCount(ownerHash) >= kMaxStartsPer10Min) return fail(429, "Terlalu banyak permainan dimulai. Tunggu beberapa menit.");
+    if (runRepo_.recentCount(ownerHash) >= kMaxStartsPer10Min)
+        return fail(429, "Terlalu banyak permainan dimulai. Tunggu beberapa menit.");
     if (!QuestionSelector::isAllowedCount(count)) return fail(400, "Jumlah soal harus 10, 15, 20, atau 30.");
     if (!quizRepo_.findById(quizId)) return fail(404, "Kuis tidak ditemukan.");
     auto character = charRepo_.findById(characterId);
@@ -147,10 +148,7 @@ EngineReply RunEngine::answer(const std::string& ownerHash, int runId, int posit
     int damage = 0, healed = 0;
     if (correct) {
         run.correct++;
-        if (auto character = charRepo_.findById(run.characterId)) {   // skill Angel: pulih tiap jawaban benar, tidak melebihi HP maksimal
-            healed = std::max(0, std::min(character->healOnCorrect(), character->maxHp() - run.hp));
-            run.hp += healed;
-        }
+        // skill penyembuh Angel hanya berlaku di mode survival, tidak di klasik
     } else {
         // Karakter baru (HP penuh) hanya dipakai untuk menghitung damage dan animasi (polimorfik).
         auto character = charRepo_.findById(run.characterId);

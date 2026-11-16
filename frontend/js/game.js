@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---------- Jalan menuju musuh: hanya di awal soal, berhenti saat menjawab ----------
   const WALK_MS = 2600;
   const WALK_ON = true;   
-  let walkTick = 0, walkEnd = 0, walkStep = 0, enterAnim = null;
+  let walkTick = 0, walkEnd = 0, walkStep = 0, enterAnim = null, walkAnim = null, enemyHeld = false;
   const canWalk = () => !!character && /_idle\.png$/.test(character.sprite_idle);
   const isFlyer = () => canWalk() && /angel|demon/.test(character.sprite_idle);   // terbang: 6 bingkai
   const walkFrames = () => (isFlyer() ? 6 : 4);
@@ -155,34 +155,39 @@ document.addEventListener('DOMContentLoaded', async () => {
   const landSrc = () => character.sprite_idle.replace(/_idle\.png$/, '_land.png');
   const hasLand = () => isFlyer() && /demon/.test(character.sprite_idle);
   function preloadWalk() { if (canWalk()) { for (let n = 1; n <= walkFrames(); n++) new Image().src = walkSrc(n); if (hasLand()) new Image().src = landSrc(); } }
-  function stopWalk() {
+  function haltWalk() {   // hentikan langkah dan gerak masuk karakter
     clearInterval(walkTick);
     clearTimeout(walkEnd);
-    if (enterAnim) { enterAnim.finish(); enterAnim = null; }
+    if (walkAnim) { walkAnim.cancel(); walkAnim = null; }
     battleArena.classList.remove('is-walking');
     if (canWalk() && /_(walk\d|land)\.png$/.test(characterSprite.getAttribute('src') || '')) characterSprite.src = character.sprite_idle;
   }
+  function enemyEnter() {   // karakter sudah berhenti: musuh muncul dari kanan
+    if (!enemyHeld) return;
+    enemyHeld = false;
+    const fromRight = Math.ceil(battleArena.getBoundingClientRect().right - enemySprite.getBoundingClientRect().left) + 8;
+    enemySprite.style.visibility = '';
+        enterAnim = enemySprite.animate([{ translate: `${fromRight}px 0` }, { translate: '0px 0' }], { duration: 800, easing: 'ease-out', fill: 'both' });
+  }
+  function stopWalk() {   // dipaksa berhenti (misal soal dijawab): musuh langsung di tempatnya
+    haltWalk();
+    if (enterAnim) { enterAnim.finish(); enterAnim = null; }
+    if (enemyHeld) { enemyHeld = false; enemySprite.style.visibility = ''; }
+  }
   function endWalk() {   // terbang: turun dulu ke pose mendarat, baru berdiri
     clearInterval(walkTick);
-    if (!hasLand()) { stopWalk(); return; }
+    if (!hasLand()) { haltWalk(); enemyEnter(); return; }
     characterSprite.src = landSrc();
-    walkEnd = setTimeout(() => { stopWalk(); const r = characterSprite.getBoundingClientRect(), ar = battleArena.getBoundingClientRect(); puff(r.left - ar.left + r.width / 2, r.bottom - ar.top - 10); }, 260);
+    walkEnd = setTimeout(() => { haltWalk(); enemyEnter(); const r = characterSprite.getBoundingClientRect(), ar = battleArena.getBoundingClientRect(); puff(r.left - ar.left + r.width / 2, r.bottom - ar.top - 10); }, 260);
   }
   function startWalk() {
     stopWalk();
     if (reduceMotion || !(WALK_ON || isFlyer())) return;
-    const fromRight = Math.ceil(battleArena.getBoundingClientRect().right - enemySprite.getBoundingClientRect().left) + 8;   // mulai di luar tepi kanan arena
-    enterAnim = enemySprite.animate(
-  [
-    { translate: `${fromRight}px 0` },
-    { translate: '0px 0' }
-  ],
-  {
-    duration: 800,
-    easing: 'ease-out',
-    fill: 'both'
-  }
-);
+    const zoom = parseFloat(getComputedStyle(characterSprite).zoom) || 1;
+    const fromLeft = Math.ceil(characterSprite.getBoundingClientRect().right - battleArena.getBoundingClientRect().left) + 8;   // mulai di luar tepi kiri arena
+    enemySprite.style.visibility = 'hidden';   // musuh belum terlihat selama karakter berjalan
+    enemyHeld = true;
+    walkAnim = characterSprite.animate([{ transform: `translateX(${-fromLeft / zoom}px)` }, { transform: 'none' }], { duration: WALK_MS, easing: 'linear' });
     battleArena.classList.add('is-walking');
     walkStep = 0;
     if (canWalk()) {

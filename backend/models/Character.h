@@ -71,6 +71,7 @@ public:
 
     // POLIMORFISME: HP yang pulih tiap jawaban benar (klasik dan survival). Bawaan 0; Angel 5.
     virtual int healOnCorrect() const { return 0; }
+    virtual int healEvery() const { return 0; }   // pulih tiap N jawaban benar (kumulatif); 0 = tidak ada
 
     // Implementasi ISerializable
     nlohmann::json toJson() const override;

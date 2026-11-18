@@ -67,7 +67,7 @@
   // Efek dari berkas: assets/audio/sfx_<nama>.mp3. Kalau berkasnya tidak ada, dipakai suara 8-bit dari kode di atas.
   const files = {};   // nama -> AudioBuffer, atau false bila berkas tidak ada
   // Pengali volume per suara (1 = apa adanya, 0.5 = separuh, 1.5 = lebih keras). Isi hanya yang terlalu pelan atau terlalu keras.
-  const LEVEL = { /* slash: 0.8, step: 0.5 */ };
+  const LEVEL = { step : 0.7, flap: 0.5, magma: 0.4, laser: 0.7, arrow: 0.7 };
   const MUSIC_LEVEL = {  menu: 0.3, survival: 0.5, classic: 0.3 };   // musik tidak bisa lebih keras dari 1 (batas browser)
   async function loadFile(name) {
     try {

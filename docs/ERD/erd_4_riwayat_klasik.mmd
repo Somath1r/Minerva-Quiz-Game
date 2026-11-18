@@ -1,0 +1,53 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Arial','fontSize':'16px','primaryColor':'#e6f2f1','primaryBorderColor':'#1d6f6a','primaryTextColor':'#0e1a1c','lineColor':'#33474b','attributeBackgroundColorOdd':'#ffffff','attributeBackgroundColorEven':'#f3f8f8'}}}%%
+erDiagram
+  direction LR
+  quizzes {
+    int id PK
+    varchar title
+    text description
+    timestamp created_at
+  }
+  characters {
+    int id PK
+    varchar name
+    varchar type
+    varchar sprite_idle
+    varchar sprite_hit
+    varchar sprite_win
+  }
+  questions {
+    int id PK
+    int quiz_id FK
+    text question_text
+    enum difficulty
+    varchar image_url
+  }
+  options {
+    int id PK
+    int question_id FK
+    varchar option_text
+    tinyint is_correct
+  }
+  game_sessions {
+    int id PK
+    int quiz_id FK
+    int character_id FK
+    varchar player_name
+    int final_hp
+    int score
+    int user_id
+  }
+  session_answers {
+    int id PK
+    int session_id FK
+    int question_id FK
+    int option_id FK
+    tinyint is_correct
+  }
+  quizzes ||--o{ questions : "punya"
+  questions ||--o{ options : "punya"
+  quizzes ||--o{ game_sessions : "dimainkan"
+  characters ||--o{ game_sessions : "dipilih"
+  game_sessions ||--o{ session_answers : "berisi"
+  questions ||--o{ session_answers : "dijawab"
+  options |o--o{ session_answers : "dipilih"

@@ -21,7 +21,7 @@ struct RoundSelection {
 class SurvivalRules {
 public:
     static constexpr int kRoundSize = 10;
-    static constexpr int kHealAtCheckpoint = 20;
+    static constexpr int kHealAtCheckpoint = 5; //pulih 5 hp saat checkpoint
     static constexpr int kBaseDamage = 10;
     static constexpr int kDamageStep = 2;
     static constexpr int kMaxDamage = 20;
@@ -31,7 +31,7 @@ public:
     static int scaled(int base, int percent) { return (base * percent + 50) / 100; }   // pembulatan ke bilangan bulat terdekat
     static int damageForRound(int round);          // 10, 12, 14, ... maksimal 20
     static int pointsPerCorrect(int round);          // 10 x ronde
-    static int healAmount(int hp, int maxHp);        // pulih 20, tidak melebihi HP maksimal
+    static int healAmount(int hp, int maxHp);        // pulih 5 hp, tidak melebihi HP maksimal
 
     static RoundSelection selectRound(const std::vector<Question>& pool, const std::set<int>& used,
                                       int round, std::mt19937& rng);

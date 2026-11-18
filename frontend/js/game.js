@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   soundBtn.addEventListener('click', () => { if (window.Snd) Snd.toggleMute(); paintSound(); });
   paintSound();
   if (window.Snd) document.getElementById('skipBtn').innerHTML = Snd.icon('skip');
-  if (window.Snd) Snd.music(survival ? 'survival' : 'classic');   // berkas assets/audio/bgm_*.mp3; belum ada = diam
+  if (window.Snd) Snd.music(survival ? 'survival' : (Math.random() < 0.5 ? 'classic' : 'classic2')); // berkas assets/audio/bgm_*.mp3; belum ada = diam
   const base = survival ? '/api/survival' : '/api/runs';
   let maxHp = 100, pouch = 0, banked = 0;              // pouch = poin ronde ini, banked = poin ronde yang sudah selesai (baru jadi koin bila berhenti di checkpoint)
 
@@ -124,6 +124,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     return true;
   }
   async function fxHeal() {  // cincin hijau dan tanda plus di kaki karakter saat Angel memulihkan HP
+    sfx('heal');
     await fxReady;
     if (!fxLayer || reduceMotion) return;
     const ar = battleArena.getBoundingClientRect(), r = characterSprite.getBoundingClientRect();
@@ -147,7 +148,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---------- Jalan menuju musuh: hanya di awal soal, berhenti saat menjawab ----------
   const WALK_MS = 2600;
   const WALK_ON = true;   
-  let walkTick = 0, walkEnd = 0, walkStep = 0, enterAnim = null, walkAnim = null, enemyHeld = false;
+  let walkTick = 0, walkSnd = 0, walkEnd = 0, walkStep = 0, enterAnim = null, walkAnim = null, enemyHeld = false;
   const canWalk = () => !!character && /_idle\.png$/.test(character.sprite_idle);
   const isFlyer = () => canWalk() && /angel|demon/.test(character.sprite_idle);   // terbang: 6 bingkai
   const walkFrames = () => (isFlyer() ? 6 : 4);
@@ -157,6 +158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   function preloadWalk() { if (canWalk()) { for (let n = 1; n <= walkFrames(); n++) new Image().src = walkSrc(n); if (hasLand()) new Image().src = landSrc(); } }
   function haltWalk() {   // hentikan langkah dan gerak masuk karakter
     clearInterval(walkTick);
+    clearInterval(walkSnd);
     clearTimeout(walkEnd);
     if (walkAnim) { walkAnim.cancel(); walkAnim = null; }
     battleArena.classList.remove('is-walking');
@@ -167,6 +169,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     enemyHeld = false;
     const fromRight = Math.ceil(battleArena.getBoundingClientRect().right - enemySprite.getBoundingClientRect().left) + 8;
     enemySprite.style.visibility = '';
+    sfx('whoosh');
         enterAnim = enemySprite.animate([{ translate: `${fromRight}px 0` }, { translate: '0px 0' }], { duration: 800, easing: 'ease-out', fill: 'both' });
   }
   function stopWalk() {   // dipaksa berhenti (misal soal dijawab): musuh langsung di tempatnya
@@ -177,6 +180,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   function endWalk() {   // terbang: turun dulu ke pose mendarat, baru berdiri
     clearInterval(walkTick);
     if (!hasLand()) { haltWalk(); enemyEnter(); return; }
+    clearInterval(walkSnd);
+    sfx('land');
     characterSprite.src = landSrc();
     walkEnd = setTimeout(() => { haltWalk(); enemyEnter(); const r = characterSprite.getBoundingClientRect(), ar = battleArena.getBoundingClientRect(); puff(r.left - ar.left + r.width / 2, r.bottom - ar.top - 10); }, 260);
   }
@@ -194,6 +199,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       characterSprite.src = walkSrc(1);
       walkTick = setInterval(() => { characterSprite.src = walkSrc(1 + (++walkStep % walkFrames())); }, 130);
     }
+        const stepSnd = isFlyer() ? 'flap' : 'step';   // terbang: kepak sayap; berjalan: langkah kaki
+    sfx(stepSnd);
+    walkSnd = setInterval(() => sfx(stepSnd), isFlyer() ? 380 : 260);
     walkEnd = setTimeout(endWalk, WALK_MS);
   }
 
@@ -266,6 +274,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (survival) { pouch = r.data.pouch_points || 0; banked = r.data.banked_points || 0; }
     if (r.data.checkpoint) {   // tanpa return: kode di bawah (tombol, animasi) harus tetap terpasang
       updateHp(r.data.hp);
+      enemySprite.style.visibility = 'hidden';
       showCheckpoint(r.data.checkpoint);
     } else {
       if (!r.data.question) return fatal('Permainan ini sudah selesai.');
@@ -326,7 +335,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
     if (focusFirst) optionsList.firstElementChild.focus({ preventScroll: true });
     startTimer(receivedAt + q.remaining_ms, q.time_limit_sec * 1000);
-    startWalk();
+    if (q.position === 1) startWalk();   // jalan masuk hanya di awal permainan dan awal ronde survival
   }
 
   function startTimer(at, limit) {
@@ -414,6 +423,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       updateHp(d.checkpoint.hp);   // pemulihan HP terlihat sebelum layar checkpoint
       await sleep(500);
       if (roundWrong === 0) await endScene({ status: 'won', score: 100, survival: true });   // ronde bersih: imp tumbang
+      else await enemyLeave();   // ronde belum bersih: musuh pergi sebelum popup muncul
       showCheckpoint(d.checkpoint);
       return;
     }
@@ -436,6 +446,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   const ms = (t) => (reduceMotion ? Math.min(t, 120) : t);
   let impBusy = false, impAlt = false;
   setInterval(() => { if (!impBusy && !reduceMotion) { impAlt = !impAlt; setImp(impAlt ? 'idle2' : 'idle'); } }, 700);
+
+  // Napas: saat berhadapan dengan musuh, karakter bergantian pose idle dan idle2 (bila berkas idle2 ada)
+  let idle2 = null, breathAlt = false;   // null: belum dicek, '': tidak ada
+  setInterval(() => {
+    if (reduceMotion || !character || enemyHeld || battleArena.classList.contains('is-walking')) return;
+    if (idle2 === null) {
+      idle2 = '';
+      const alt = character.sprite_idle.replace(/_idle\.png$/, '_idle2.png');
+      if (alt !== character.sprite_idle) loadImg(alt).then((i) => { if (i) idle2 = alt; });
+      return;
+    }
+    const src = characterSprite.getAttribute('src');
+    if (!idle2 || (src !== character.sprite_idle && src !== idle2)) return;   // sedang pose lain: serang, kena, menang
+    breathAlt = !breathAlt;
+    characterSprite.src = breathAlt ? idle2 : character.sprite_idle;
+  }, 900);
 
   // batu melengkung dari ketapel ke dada karakter, posisi dipatok kelipatan 3 px (satu piksel seni)
   function throwStone() {
@@ -604,11 +630,57 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   function hitEnemy(x1, y1, power, noSpark) {
     sfx('enemyHit');
+    if (power >= 5) sfx('boom');   // bola api, laser, magma: ada dentuman
     setImp('hurt');
     shake(power);
     enemySprite.animate([{ transform: 'none' }, { transform: 'translateX(9px)' }, { transform: 'translateX(-6px)' }, { transform: 'none' }], { duration: ms(260), easing: 'ease-in-out' });
     puff(x1, y1);
     if (power === 4 && !noSpark) fxSpark(x1, y1);
+  }
+
+  // Garis tipis di jalur kedipan: beberapa garis 1 piksel seni yang memanjang lalu memudar
+  function blinkLines(fromX, toX, y, u) {
+    const dir = toX >= fromX ? 1 : -1, len = Math.abs(toX - fromX);
+    for (let i = 0; i < 6; i++) {
+      const l = document.createElement('div'), w = len * (0.65 + Math.random() * 0.35);
+      l.style.cssText = `position:absolute;pointer-events:none;height:${u}px;width:${w}px;top:${Math.round(y + (i - 2.5) * u * 3)}px;left:${dir > 0 ? fromX : fromX - w}px;background:${i % 2 ? '#f2e6b8' : '#bfe9ff'};transform-origin:${dir > 0 ? 'left' : 'right'} center;`;
+      battleArena.appendChild(l);
+      l.animate([{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 0.9, offset: 0.4 }, { transform: 'scaleX(1)', opacity: 0 }], { duration: ms(240), delay: ms(i * 18), easing: 'ease-out', fill: 'both' }).finished.then(() => l.remove(), () => l.remove());
+    }
+  }
+  // Kedipan: karakter berkilat putih lalu hilang, muncul di tempat lain
+  async function blinkTo(dx, zoom, nextSrc) {
+    const out = characterSprite.animate([{ filter: 'brightness(1)', opacity: 1 }, { filter: 'brightness(3)', opacity: 1, offset: 0.5 }, { filter: 'brightness(3)', opacity: 0 }], { duration: ms(120), fill: 'forwards' });
+    await out.finished.catch(() => {});
+    characterSprite.style.translate = dx ? `${dx / zoom}px 0` : '';
+    if (nextSrc) characterSprite.src = nextSrc;
+    const back = characterSprite.animate([{ filter: 'brightness(3)', opacity: 0 }, { filter: 'brightness(3)', opacity: 1, offset: 0.5 }, { filter: 'brightness(1)', opacity: 1 }], { duration: ms(120) });
+    out.cancel();
+    await back.finished.catch(() => {});
+  }
+  // Knight: berkedip ke depan musuh, menebas dari dekat, lalu berkedip kembali ke tempat awal
+  async function blinkStrike(k, x1, y1) {
+    const u = parseFloat(getComputedStyle(battleArena).getPropertyValue('--u')) || 3;
+    const zoom = parseFloat(getComputedStyle(characterSprite).zoom) || 1;
+    const a = battleArena.getBoundingClientRect(), c = characterSprite.getBoundingClientRect(), e = enemySprite.getBoundingClientRect();
+    const dx = Math.max(0, Math.round(e.left + e.width * 0.1 - c.right));   // berhenti tepat di depan musuh
+    const lineY = c.top - a.top + c.height * 0.55, startX = c.left - a.left + c.width * 0.5;
+    try {
+      sfx('whoosh');
+      blinkLines(startX, startX + dx, lineY, u);
+      await blinkTo(dx, zoom, k.img);
+      await sleep(ms(80));
+      sfx('slash');
+      const cut = await fxSlash(x1 + e.width * 0.1, e.top - a.top + e.height * 0.5, () => { hitEnemy(x1, y1, 4, true); fxSpark(x1, y1, -0.6); });
+      if (!cut) hitEnemy(x1, y1, 4);
+      await sleep(ms(120));
+      sfx('whoosh');
+      blinkLines(startX + dx, startX, lineY, u);
+      await blinkTo(0, zoom, character && character.sprite_idle);
+    } finally {
+      characterSprite.style.translate = '';
+      if (character) characterSprite.src = character.sprite_idle;
+    }
   }
 
   async function attack() {
@@ -618,10 +690,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const f = k.fx[0], N = 8, snap = (v) => Math.round(v / u) * u;
     const x0 = c.left - a.left + c.width * 0.72, y0 = c.top - a.top + c.height * 0.45;
     const x1 = e.left - a.left + e.width * 0.3, y1 = e.top - a.top + e.height * 0.5;
+    if (k.melee) { await blinkStrike(k, x1, y1); return; }   // Knight: kedip ke depan musuh, tebas, kedip kembali
     heroFx.style.width = `${f.w * u}px`; heroFx.style.height = `${f.h * u}px`;
     characterSprite.animate(k.pose, { duration: ms(k.poseMs), easing: 'ease-in-out' });
     if (k.img) characterSprite.src = k.img;
-    sfx({ knight: 'slash', archer: 'arrow', mage: 'fire', angel: 'shield', demon: 'fire' }[kind]);
+    sfx({ knight: 'slash', archer: 'arrow', mage: 'fire', angel: 'laser', demon: 'magma' }[kind]);
     await sleep(ms(130));
     if (k.melee) {   // Knight: tanpa gambar tebasan, hanya efek kena di musuh
       await sleep(ms(120));
@@ -759,15 +832,26 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
   }
-  function respawnImp() {   // ronde berikutnya: imp muncul lagi
+  async function enemyLeave() {   // musuh berbalik dan berlari keluar ke kanan
+    if (enemySprite.style.visibility === 'hidden') return;
+    const a = battleArena.getBoundingClientRect(), e = enemySprite.getBoundingClientRect();
+    impBusy = true;
+    sfx('whoosh');
+    enemySprite.style.scale = '1 1';   // membelakangi karakter
+    let alt = false;
+    const run = setInterval(() => setImp((alt = !alt) ? 'idle2' : 'idle'), 100);
+    const an = enemySprite.animate([{ transform: 'none' }, { transform: `translateX(${Math.ceil(a.right - e.left) + 8}px)` }], { duration: ms(900), easing: 'ease-in', fill: 'forwards' });
+    await an.finished.catch(() => {});
+    clearInterval(run);
+    enemySprite.style.visibility = 'hidden';
+    an.cancel();
+  }
+  function resetImp() {   // ronde berikutnya: musuh kembali ke keadaan awal, tersembunyi sampai karakter berhenti berjalan
     characterSprite.className = 'character-sprite';
     if (character) characterSprite.src = character.sprite_idle;
-    if (enemySprite.style.visibility !== 'hidden') return;
-    const a = battleArena.getBoundingClientRect(), e = enemySprite.getBoundingClientRect();
+    enemySprite.getAnimations().forEach((an) => an.cancel());
+    enemySprite.style.scale = ''; enemySprite.style.filter = '';
     setImp('idle'); impBusy = false;
-    enemySprite.style.visibility = '';
-    enemySprite.animate([{ opacity: 0, transform: 'translateY(-40px)' }, { opacity: 1, transform: 'none' }], { duration: ms(400), easing: 'ease-in-out' });
-    puff(e.left - a.left + e.width / 2, e.top - a.top + e.height * 0.6);
   }
 
   // ---------- Perisai Mage: cincin teal di sekeliling karakter, retak lalu pecah saat menahan serangan ----------
@@ -1008,8 +1092,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     maxHp = r.data.max_hp || maxHp;
     updateHp(r.data.hp);
     roundWrong = 0;
+    resetImp();
     showQuestion(r.data.question, performance.now(), true);
-    respawnImp();
     if (r.data.recycled) say('Semua soal sudah pernah keluar, jadi soal diulang.');
   });
 

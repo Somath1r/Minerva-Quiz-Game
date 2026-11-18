@@ -70,9 +70,18 @@
 }
 .battle-arena.is-walking .bg-city, .battle-arena.is-walking .bg-ground { animation-play-state: running; }
 /* latar dari toko: game.js memasang data-bg di arena. Malam = bawaan di atas. Siang: langit 476u (dicerminkan supaya sambungannya mulus). */
-.battle-arena[data-bg="siang"] .bg-sky { background-image: url("../assets/bg/siang/sky.png"); background-size: calc(var(--u) * 476) auto; }
-.battle-arena[data-bg="siang"] .bg-city { background-image: url("../assets/bg/siang/city.png"); }
-.battle-arena[data-bg="siang"] .bg-ground { background-image: url("../assets/bg/siang/ground.png"); }
+.battle-arena[data-bg="padang"] .bg-sky { background-image: url("../assets/bg/padang/sky.png"); background-size: calc(var(--u) * 476) auto; }
+.battle-arena[data-bg="padang"] .bg-city { background-image: url("../assets/bg/padang/city.png"); }
+.battle-arena[data-bg="padang"] .bg-ground { background-image: url("../assets/bg/padang/ground.png"); }
+/* Hutan: pemandangan penuh diam di lapisan langit, hanya tanah yang bergulir. Tanah dicerminkan (1540 px) supaya sambungannya mulus. */
+.battle-arena[data-bg^="hutan"] .bg-sky { background-size: cover; background-position: center 50%; image-rendering: auto; }
+.battle-arena[data-bg="hutan_siang"] .bg-sky { background-image: url("../assets/bg/hutan_siang/scene.png"); }
+.battle-arena[data-bg="hutan_malam"] .bg-sky { background-image: url("../assets/bg/hutan_malam/scene.png"); }
+.battle-arena[data-bg^="hutan"] .bg-city { display: none; }
+.battle-arena[data-bg^="hutan"] .bg-ground { background-size: calc(var(--u) * 153) auto; image-rendering: auto; animation-name: bg-scroll-hutan; animation-duration: 4.5s; }
+.battle-arena[data-bg="hutan_siang"] .bg-ground { background-image: url("../assets/bg/hutan_siang/ground.png"); }
+.battle-arena[data-bg="hutan_malam"] .bg-ground { background-image: url("../assets/bg/hutan_malam/ground.png"); }
+@keyframes bg-scroll-hutan { to { background-position-x: calc(var(--u) * -153); } }
 @keyframes bg-scroll-city { to { background-position-x: calc(var(--u) * -478); } }
 @keyframes bg-scroll-ground { to { background-position-x: calc(var(--u) * -476); } }
 .character-stage { position: relative; z-index: 2; width: 190px; height: 198px; display: flex; align-items: flex-end; justify-content: center; }

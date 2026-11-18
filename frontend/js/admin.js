@@ -111,10 +111,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderQuizTable() {
     if (!quizzes.length) return tableMsg('Belum ada kuis. Tekan "Tambah kuis" untuk membuat yang pertama.');
     quizTableBody.replaceChildren();
-    quizzes.forEach((q) => {
+    quizzes.forEach((q, i) => {
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td class="ad-id">${esc(q.id)}</td>
+        <td class="ad-id">${i + 1}</td>
         <td class="ad-title">${esc(q.title)}</td>
         <td class="ad-sub">${esc(q.description || '-')}</td>
         <td class="ad-sub">${esc(q.created_at || '-')}</td>
@@ -560,12 +560,12 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderUsers(users) {
     if (!users.length) return userMsg('Belum ada pengguna.');
     userTableBody.replaceChildren();
-    users.forEach((u) => {
+    users.forEach((u, i) => {
       const isAdmin = u.role === 'admin';
       const self = u.id === myId;
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td class="ad-id">${esc(u.id)}</td>
+        <td class="ad-id">${i + 1}</td>
         <td class="ad-title">${esc(u.username)}${self ? '<span class="ad-badge">kamu</span>' : ''}</td>
         <td class="ad-sub">${isAdmin ? 'Admin' : 'Pemain'}</td>
         <td class="ad-sub">${esc(u.created_at || '-')}</td>

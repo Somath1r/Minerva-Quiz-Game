@@ -73,7 +73,7 @@ EngineReply RunEngine::start(const std::string& ownerHash, int userId, const std
     run.quizId = quizId;
     run.characterId = characterId;
     run.total = count;
-    run.hp = character->getHp();
+    run.hp = kClassicHp;
     run.damagePerWrong = (run.hp + count - 1) / count;   // dibulatkan ke atas: semua salah = HP habis
     run.startedMs = clock_();
 
@@ -86,7 +86,7 @@ EngineReply RunEngine::start(const std::string& ownerHash, int userId, const std
     r.body = {
         {"run_id", run.id},
         {"hp", run.hp},
-        {"max_hp", character->maxHp()},
+        {"max_hp", kClassicHp},
         {"total", run.total},
         {"damage_per_wrong", run.damagePerWrong},
         {"character", character->toJson()},
@@ -95,10 +95,7 @@ EngineReply RunEngine::start(const std::string& ownerHash, int userId, const std
     return r;
 }
 
-int RunEngine::maxHpOf(int characterId) {
-    auto c = charRepo_.findById(characterId);
-    return c ? c->maxHp() : 100;
-}
+int RunEngine::maxHpOf(int) { return kClassicHp; }
 
 EngineReply RunEngine::state(const std::string& ownerHash, int runId) {
     auto run = runRepo_.find(runId);

@@ -81,12 +81,12 @@ static void testDamagePointsHeal() {
     CHECK(SurvivalRules::pointsPerCorrect(2) == 20);
     CHECK(SurvivalRules::pointsPerCorrect(7) == 70);
     CHECK(SurvivalRules::pointsPerCorrect(0) == 10);
-    CHECK(SurvivalRules::healAmount(40, 100) == 20);
-    CHECK(SurvivalRules::healAmount(90, 100) == 10);   // tidak melebihi HP maksimal
+    CHECK(SurvivalRules::healAmount(40, 100) == 5);
+    CHECK(SurvivalRules::healAmount(95, 100) == 5);    // tidak melebihi HP maksimal
     CHECK(SurvivalRules::healAmount(100, 100) == 0);
-    CHECK(SurvivalRules::healAmount(5, 100) == 20);
+    CHECK(SurvivalRules::healAmount(5, 100) == 5);
     CHECK(SurvivalRules::healAmount(120, 100) == 0);   // HP di atas maksimal tidak menghasilkan angka negatif
-    CHECK(SurvivalRules::healAmount(0, 15) == 15);
+    CHECK(SurvivalRules::healAmount(0, 8) == 5);
 }
 
 static void testSelectRound() {

@@ -9,5 +9,5 @@ std::string Demon::getHitAnimation() const {
 }
 
 std::string Demon::getSpecialTrait() const {
-    return "Tangguh: HP maksimal 125 (karakter lain 100), dan poin survival 5% lebih banyak.";
+    return "Tangguh: di mode survival HP maksimal 125 (karakter lain 100) dan poin 5% lebih banyak.";
 }

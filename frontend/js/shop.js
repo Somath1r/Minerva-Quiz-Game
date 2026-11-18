@@ -11,9 +11,9 @@
   var GRIDS = { frame: 'shGridFrame', background: 'shGridBg', character: 'shGridChar' };
   var BG_SWATCH = {   // pratinjau latar sementara dari warna, sampai gambar latarnya dipasang
     malam: 'linear-gradient(#0d2a2e 0 55%, #1b4a4f 55% 78%, #2b3a3a 78%)',
-    siang: 'linear-gradient(#7ec8f0 0 55%, #b9d9e8 55% 78%, #8a8f8f 78%)',
-    sore: 'linear-gradient(#f08a4b 0 55%, #7a3b4f 55% 78%, #3b2f3f 78%)',
-    padang: 'linear-gradient(#f4d58a 0 55%, #e0b25c 55% 78%, #c48f45 78%)'
+    padang: 'linear-gradient(#f4d58a 0 55%, #e0b25c 55% 78%, #c48f45 78%)',
+    hutan_siang: 'url(assets/bg/hutan_siang/scene.png) center / cover no-repeat',
+    hutan_malam: 'url(assets/bg/hutan_malam/scene.png) center / cover no-repeat'
   };
   var busy = false;
 

@@ -1,0 +1,26 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Arial','fontSize':'16px','primaryColor':'#e6f2f1','primaryBorderColor':'#1d6f6a','primaryTextColor':'#0e1a1c','lineColor':'#33474b','attributeBackgroundColorOdd':'#ffffff','attributeBackgroundColorEven':'#f3f8f8'}}}%%
+erDiagram
+  direction LR
+  users {
+    int id PK
+    varchar username UK
+    varchar password_hash
+    enum role
+    timestamp created_at
+  }
+  auth_sessions {
+    int id PK
+    char token_hash UK
+    int user_id
+    varchar guest_name
+    datetime expires_at
+  }
+  role_audit {
+    int id PK
+    int actor_id
+    int target_id
+    varchar old_role
+    varchar new_role
+    timestamp created_at
+  }
+  users ||..o{ auth_sessions : "user_id"

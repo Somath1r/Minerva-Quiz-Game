@@ -1,6 +1,6 @@
 // =======================================================
 // QUIZ GAME - LEADERBOARD.JS (HALAMAN PAPAN PERINGKAT)
-// Dua papan: klasik (per tema kuis) dan survival (satu papan untuk semua).
+// Dua papan: Classic (per tema kuis) dan survival (satu papan untuk semua).
 // =======================================================
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -129,7 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = await fetch('/api/survival/leaderboard');
       if (!res.ok) throw new Error('Gagal memuat papan survival');
       const rows = await res.json();
-      if (mode !== 'survival') return;   // pengguna sudah pindah ke papan klasik
+      if (mode !== 'survival') return;   // pengguna sudah pindah ke papan Classic
 
       if (rows.length === 0) {
         message('Belum ada skor survival. Jadilah yang pertama.');

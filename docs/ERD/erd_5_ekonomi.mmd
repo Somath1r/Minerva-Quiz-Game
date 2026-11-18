@@ -1,0 +1,26 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Arial','fontSize':'16px','primaryColor':'#e6f2f1','primaryBorderColor':'#1d6f6a','primaryTextColor':'#0e1a1c','lineColor':'#33474b','attributeBackgroundColorOdd':'#ffffff','attributeBackgroundColorEven':'#f3f8f8'}}}%%
+erDiagram
+  direction LR
+  users {
+    int id PK
+    varchar username UK
+    varchar password_hash
+    enum role
+    timestamp created_at
+  }
+  wallets {
+    int user_id PK,FK
+    int coins
+  }
+  user_items {
+    int user_id PK,FK
+    varchar item_id PK
+    tinyint equipped
+  }
+  point_bonus {
+    int user_id PK,FK
+    bigint points
+  }
+  users ||--o| wallets : "punya"
+  users ||--o{ user_items : "memiliki"
+  users ||--o| point_bonus : "dapat"

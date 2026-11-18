@@ -1,0 +1,83 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Arial','fontSize':'16px','primaryColor':'#e6f2f1','primaryBorderColor':'#1d6f6a','primaryTextColor':'#0e1a1c','lineColor':'#33474b','attributeBackgroundColorOdd':'#ffffff','attributeBackgroundColorEven':'#f3f8f8'}}}%%
+erDiagram
+  direction TB
+  characters {
+    int id PK
+  }
+  quizzes {
+    int id PK
+  }
+  questions {
+    int id PK
+    int quiz_id FK
+  }
+  options {
+    int id PK
+    int question_id FK
+  }
+  users {
+    int id PK
+    varchar username UK
+  }
+  auth_sessions {
+    int id PK
+    char token_hash UK
+  }
+  role_audit {
+    int id PK
+  }
+  game_runs {
+    int id PK
+    int quiz_id FK
+  }
+  run_questions {
+    int run_id PK,FK
+    int pos PK
+  }
+  survival_runs {
+    int id PK
+  }
+  survival_questions {
+    int run_id PK,FK
+    int round_no PK
+    int pos PK
+  }
+  survival_scores {
+    int id PK
+    int user_id FK
+  }
+  game_sessions {
+    int id PK
+    int quiz_id FK
+    int character_id FK
+  }
+  session_answers {
+    int id PK
+    int session_id FK
+    int question_id FK
+    int option_id FK
+  }
+  wallets {
+    int user_id PK,FK
+  }
+  user_items {
+    int user_id PK,FK
+    varchar item_id PK
+  }
+  point_bonus {
+    int user_id PK,FK
+  }
+  quizzes ||--o{ questions : "punya"
+  questions ||--o{ options : "punya"
+  users ||--o{ survival_scores : "mencetak"
+  users ||--o| wallets : "punya"
+  users ||--o{ user_items : "memiliki"
+  users ||--o| point_bonus : "dapat"
+  quizzes ||--o{ game_runs : "dimainkan"
+  game_runs ||--o{ run_questions : "berisi"
+  survival_runs ||--o{ survival_questions : "berisi"
+  quizzes ||--o{ game_sessions : "dimainkan"
+  characters ||--o{ game_sessions : "dipilih"
+  game_sessions ||--o{ session_answers : "berisi"
+  questions ||--o{ session_answers : "dijawab"
+  options |o--o{ session_answers : "dipilih"

@@ -48,7 +48,7 @@
   const BUBBLE = {
     login: 'Login dulu biar progresmu tersimpan.',
     register: 'Buat akun dulu baru, lalu mulai petualanganmu.',
-    guest: 'Tamu hanya bisa main mode Klasik, tanpa hadiah.',
+    guest: 'Tamu hanya bisa main mode Classic, tanpa hadiah.',
     signedIn: 'Selamat datang kembali.'
   };
   const SUBMIT_TEXT = { login: 'Masuk', register: 'Buat akun' };

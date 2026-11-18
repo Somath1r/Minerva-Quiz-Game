@@ -1,0 +1,87 @@
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'Arial','fontSize':'16px','primaryColor':'#e6f2f1','primaryBorderColor':'#1d6f6a','primaryTextColor':'#0e1a1c','lineColor':'#33474b','attributeBackgroundColorOdd':'#ffffff','attributeBackgroundColorEven':'#f3f8f8'}}}%%
+erDiagram
+  direction LR
+  users {
+    int id PK
+    varchar username UK
+    varchar password_hash
+    enum role
+    timestamp created_at
+  }
+  quizzes {
+    int id PK
+    varchar title
+    text description
+    timestamp created_at
+  }
+  characters {
+    int id PK
+    varchar name
+    varchar type
+    varchar sprite_idle
+    varchar sprite_hit
+    varchar sprite_win
+  }
+  game_runs {
+    int id PK
+    char owner_hash
+    int user_id
+    varchar player_name
+    int quiz_id FK
+    int character_id
+    int total
+    int hp
+    int damage_per_wrong
+    int correct_count
+    int pos
+    enum status
+    bigint started_ms
+  }
+  run_questions {
+    int run_id PK,FK
+    int pos PK
+    int question_id
+    tinyint answered
+    int option_id
+    tinyint is_correct
+  }
+  survival_runs {
+    int id PK
+    char owner_hash
+    int user_id
+    varchar player_name
+    int character_id
+    int max_hp
+    int hp
+    int round_no
+    int pouch
+    int banked
+    int rounds_cleared
+    int correct_total
+    enum status
+    varchar end_reason
+  }
+  survival_questions {
+    int run_id PK,FK
+    int round_no PK
+    int pos PK
+    int question_id
+    tinyint answered
+    int option_id
+    tinyint is_correct
+  }
+  survival_scores {
+    int id PK
+    int user_id FK
+    varchar player_name
+    int score
+    int rounds_cleared
+  }
+  users ||--o{ survival_scores : "mencetak"
+  quizzes ||--o{ game_runs : "dimainkan"
+  game_runs ||--o{ run_questions : "berisi"
+  survival_runs ||--o{ survival_questions : "berisi"
+  users ||..o{ game_runs : "user_id"
+  users ||..o{ survival_runs : "user_id"
+  characters ||..o{ game_runs : "character_id"
+  characters ||..o{ survival_runs : "character_id"

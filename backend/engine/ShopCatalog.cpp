@@ -9,11 +9,11 @@ const std::vector<ShopItem>& ShopCatalog::items() {
         {"zamrud",   "Zamrud",          "Bingkai hijau zamrud berlapis dua.",            700},
         {"mahkota",  "Mahkota Minerva", "Bingkai emas dengan mahkota di atasnya.",       1200},
         {"angel",    "Angel",           "Penyembuh (survival): pulih 8 HP tiap 3 jawaban benar, poin +5%.",   600, "character"},
-        {"demon",    "Demon",           "Tangguh: HP maksimal 125, poin +5%.",                   600, "character"},
-        {"malam",    "Kota Malam",      "Latar bawaan. Dimiliki semua pemain.",                  0,   "background"},
-        {"siang",    "Kota Siang",      "Latar kota di bawah matahari tengah hari.",             300, "background"},
-        {"sore",     "Kota Senja",      "Latar kota saat matahari terbenam.",                    300, "background"},
-        {"padang",   "Padang Pasir",    "Latar bukit pasir dengan piramida jauh.",               400, "background"},
+        {"demon",    "Demon",           "Tangguh (survival): HP maksimal 125, poin +5%.",                   600, "character"},
+        {"malam",    "Kota Malam",      "Latar bawaan. Dimiliki semua pemain.",                  0,   "background"}, 
+        {"padang",   "Padang Pasir",    "Latar padang pasir dengan piramida dikejauhan.",               400, "background"},
+        {"hutan_siang", "Hutan Siang",  "Latar hutan dengan reruntuhan, air terjun, dan kastil di siang hari.", 400, "background"},
+        {"hutan_malam", "Hutan Malam",  "Latar hutan yang sama di bawah bulan dan bintang.",     400, "background"},
     };
     return kItems;
 }

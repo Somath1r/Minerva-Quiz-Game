@@ -193,14 +193,14 @@ static void testShopCharacters() {
     auto angel = CharacterFactory::create("angel", 4, "A", "i", "h", "w");
     auto demon = CharacterFactory::create("demon", 5, "D", "i", "h", "w");
     auto knight = CharacterFactory::create("knight", 1, "K", "i", "h", "w");
-    CHECK(angel->getType() == "angel" && angel->healOnCorrect() == 5 && angel->pointsPercent() == 105 && angel->maxHp() == 100 && angel->getHp() == 100);
+    CHECK(angel->getType() == "angel" && angel->healOnCorrect() == 7 && angel->pointsPercent() == 105 && angel->maxHp() == 100 && angel->getHp() == 100);
     CHECK(demon->getType() == "demon" && demon->maxHp() == 125 && demon->getHp() == 125 && demon->pointsPercent() == 105 && demon->healOnCorrect() == 0);
     CHECK(knight->maxHp() == 100 && knight->getHp() == 100 && knight->healOnCorrect() == 0);
     demon->takeDamage(30); CHECK(demon->getHp() == 95);
     demon->heal(100);      CHECK(demon->getHp() == 125);   // heal berhenti di HP maksimal Demon
     angel->takeDamage(98); angel->heal(200); CHECK(angel->getHp() == 100);
     CHECK(SurvivalRules::scaled(10, 105) == 11 && SurvivalRules::scaled(20, 105) == 21);
-    CHECK(angel->toJson()["skill"]["heal_on_correct"] == 5 && demon->toJson()["max_hp"] == 125);
+    CHECK(angel->toJson()["skill"]["heal_on_correct"] == 7 && demon->toJson()["max_hp"] == 125);
     CHECK(ShopCatalog::findCharacter("angel") && ShopCatalog::findCharacter("demon") && !ShopCatalog::findCharacter("knight") && !ShopCatalog::findCharacter("kayu"));
     CHECK(std::string(ShopCatalog::defaultFor("frame")) == "polos" && std::string(ShopCatalog::defaultFor("background")) == "malam");
     CHECK(ShopCatalog::find("padang") && ShopCatalog::find("padang")->kind == "background" && ShopCatalog::find("kayu")->kind == "frame");

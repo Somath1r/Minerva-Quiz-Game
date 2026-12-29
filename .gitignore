@@ -72,7 +72,9 @@ mcp.json
 asset_mentah/
 
 *.zip
-*.docxpresentasi-minerva/*.pptx
+Laporan*.docx
+presentasi-minerva/*.pptx
 presentasi-minerva/*.univer
 presentasi-minerva/
 presentasi-minerva/
+Testing/

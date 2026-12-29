@@ -96,7 +96,7 @@ static void testSave() {
     size_t files = 0;
     for (const auto& e : fs::directory_iterator(dir / "uploads")) { (void)e; ++files; }
     CHECK(files == 52);   // 1 + 50 + 1 (pas batas); semua yang ditolak tidak meninggalkan berkas
-    fs::remove_all(dir);
+    std::error_code ec; fs::remove_all(dir, ec);
 }
 
 static void testQuestion() {

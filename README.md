@@ -2,13 +2,13 @@
 
 Game kuis berbasis web bertema burung hantu bermahkota dengan gaya pixel retro (teal gelap dan emas). Pemain memilih karakter, menjawab soal melawan waktu, lalu mengumpulkan poin, level, dan koin untuk dibelanjakan di toko. Backend ditulis dengan C++17, frontend dengan HTML, CSS, dan JavaScript tanpa framework.
 
-Proyek ini dibuat untuk praktikum Pemrograman Berorientasi Objek.
+Proyek ini dibuat untuk praktikum Pemrograman Berorientasi Objek (Kelompok 3, Universitas Muhammadiyah Kalimantan Timur).
 
 ## Fitur
 
 - Mode Klasik: pilih kuis dan jumlah soal (10, 15, 20, atau 30), jawab sebelum waktu habis.
 - Mode Survival: ronde demi ronde (10 soal per ronde) dari semua kuis, dengan checkpoint.
-- Tiga karakter (Knight, Archer, Mage) dengan animasi dan skill pasif di mode survival.
+- Lima karakter dengan animasi dan skill masing-masing: Knight, Archer, Mage, Angel, dan Demon.
 - Level dan rank dari poin, papan peringkat untuk mode Klasik dan Survival.
 - Toko bingkai avatar yang dibeli dengan koin.
 - Soal bergambar, termasuk tebak bendera.
@@ -42,6 +42,8 @@ pacman -S mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-cmake mingw-w64-
 1. Jalankan MySQL di XAMPP.
 2. Buat database bernama `quiz_game`.
 3. Impor `database/schema.sql`, lalu `database/seed.sql` (lewat phpMyAdmin atau klien MySQL).
+
+Peringatan: kedua berkas itu memakai nama `quiz_game`, menjalankan `DROP TABLE` dan `DELETE FROM`. Jangan diimpor ke database yang sudah berisi data yang ingin dipertahankan.
 
 Tabel tambahan untuk akun, sesi, dompet koin, dan skor survival dibuat otomatis saat server pertama kali berjalan.
 
@@ -88,7 +90,7 @@ $env:ADMIN_USERNAME="admin"; $env:ADMIN_PASSWORD="password-kuat-anda"; .\build\q
 
 Lalu buka `http://localhost:8080` di browser.
 
-Jika build gagal pada tahap link dengan pesan "Permission denied", matikan dulu `quiz_server.exe` yang masih berjalan.
+Jika build gagal pada tahap link dengan pesan "Permission denied", matikan dulu program `.exe` yang masih berjalan (misalnya `quiz_server.exe` atau program pengujian yang berhenti tiba-tiba).
 
 ## Aturan permainan
 
@@ -97,24 +99,26 @@ Jika build gagal pada tahap link dengan pesan "Permission denied", matikan dulu 
 - Waktu menjawab 20, 30, atau 45 detik sesuai tingkat kesulitan soal, dicek oleh server.
 - Jawaban salah atau waktu habis mengurangi HP karakter.
 - Skor = jumlah benar x 100 / jumlah soal.
-- Akun yang masuk mendapat koin sebesar skor dibagi 2. Tamu bisa bermain tetapi skornya tidak tersimpan.
+- Akun yang masuk mendapat koin sebesar skor dibagi 2. Tamu bisa bermain tetapi skornya tidak tersimpan dan tidak masuk papan peringkat.
 
 ### Mode Survival (khusus akun yang masuk)
 
 - Satu ronde berisi 10 soal. Makin tinggi ronde, soal makin sulit dan damage makin besar (10 ditambah 2 per ronde, maksimal 20).
 - Poin tiap jawaban benar = 10 x nomor ronde.
-- Selesai satu ronde, pemain tiba di checkpoint: HP pulih 20, lalu pilih lanjut atau berhenti.
+- Selesai satu ronde, pemain tiba di checkpoint: HP pulih 5 (tidak melebihi HP maksimal), lalu pilih lanjut atau berhenti.
 - Berhenti di checkpoint: poin terkumpul menjadi skor dan koin 1 banding 1, dan masuk papan peringkat survival.
 - Kalah (HP habis): tidak ada koin. EXP level yang didapat hanya 50% dari poin yang terkumpul (dibulatkan ke bawah), dan hasilnya tetap masuk papan peringkat.
 - Batas 30 permainan baru per 10 menit untuk tiap pemain.
 
-### Skill karakter (mode survival)
+### Karakter dan skill (mode survival)
 
 | Karakter | Skill |
 |---|---|
 | Knight | Damage yang diterima turun 25%. |
 | Archer | Poin tiap jawaban benar naik 25%. |
 | Mage | Punya 1 perisai per ronde yang menahan satu serangan dari jawaban salah. Perisai pecah saat kena dan pulih di checkpoint. |
+| Angel | HP maksimal 100, poin tiap jawaban benar naik 5%, dan memulihkan 7 HP pada jawaban benar tertentu (tidak melebihi HP maksimal). |
+| Demon | HP maksimal 125 dan poin tiap jawaban benar naik 5%. |
 
 ### Level
 
@@ -142,8 +146,8 @@ CMakeLists.txt
 ## Penerapan OOP
 
 - Abstraksi: `Character` dan `User` adalah kelas abstrak; `AuthService` menyembunyikan logika login dari handler HTTP.
-- Pewarisan: `Knight`, `Archer`, `Mage` mewarisi `Character`; `Guest`, `Player`, `Admin` mewarisi `User`.
-- Polimorfisme: tiap karakter menjawab `getHitAnimation()`, `getSpecialTrait()`, dan skill pasifnya sendiri (`damagePercent()`, `pointsPercent()`, `hasShield()`). Tiap peran menjawab `canManageQuizzes()` dan `canPlaySurvival()` dengan cara berbeda.
+- Pewarisan: `Knight`, `Archer`, `Mage`, `Angel`, `Demon` mewarisi `Character`; `Guest`, `Player`, `Admin` mewarisi `User`.
+- Polimorfisme: tiap karakter menjawab `getHitAnimation()`, `getSpecialTrait()`, dan skill pasifnya sendiri (`damagePercent()`, `pointsPercent()`, `hasShield()`, `healOnCorrect()`). Tiap peran menjawab `canManageQuizzes()` dan `canPlaySurvival()` dengan cara berbeda.
 - Enkapsulasi: hash password hanya ada di lapisan penyimpanan dan tidak pernah dikirim ke klien.
 - Antarmuka dan injeksi dependensi: `IPasswordHasher` dan `IRepository`; `AuthService` menerima hasher dari luar.
 - Factory: `CharacterFactory` dan `UserFactory` membuat objek sesuai jenisnya.
@@ -161,17 +165,19 @@ Penjelasan lebih lengkap ada di `docs/OOP.md` dan `docs/AUTH.md`.
 
 ## Menjalankan tes
 
-Setelah build, jalankan dari folder proyek:
+Pengujian memakai database yang tertulis di `config.json` dan menulis data ke sana. Jangan menjalankannya pada database yang berisi data aslimu. Buat database terpisah, misalnya `quiz_game_test`:
+
+1. Salin `database/schema.sql` dan `database/seed.sql`, lalu ganti semua nama `quiz_game` di salinan itu menjadi `quiz_game_test`.
+2. Impor kedua salinan tersebut ke MySQL.
+3. Arahkan `database` di `config.json` ke `quiz_game_test` selama menguji, lalu kembalikan setelah selesai.
+
+Setelah build, jalankan dari folder `build`:
 
 ```
-.\build\run_tests.exe
-.\build\auth_tests.exe
-.\build\survival_tests.exe
-.\build\selector_tests.exe
-.\build\survival_rule_tests.exe
+ctest --output-on-failure
 ```
 
-Tes yang memakai database dilewati otomatis kalau MySQL tidak aktif.
+Ada 8 pengujian: `oop_and_game`, `auth`, `selector`, `runs`, `survival_rules`, `level_rules`, `survival`, dan `images`. Bila ada program pengujian yang berhenti tiba-tiba, matikan prosesnya (`taskkill /F /IM nama.exe`) sebelum build berikutnya.
 
 ## Catatan
 

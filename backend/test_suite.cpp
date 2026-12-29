@@ -135,10 +135,9 @@ void testGameEngineEvaluation() {
     // Verifikasi Leaderboard diperbarui
     SessionRepository sessionRepo;
     auto top10 = sessionRepo.findTop10ByQuizId(1);
-    assert(!top10.empty());
-    std::cout << " -> Leaderboard Top 1: " << top10[0].getPlayerName() 
-              << " | Skor: " << top10[0].getScore() 
-              << " | Sisa HP: " << top10[0].getFinalHp() << std::endl;
+    // Tamu tidak masuk papan peringkat (hanya pemain terdaftar)
+    assert(top10.empty());
+    std::cout << " -> Leaderboard: skor tamu tidak ikut papan peringkat (sesuai aturan)" << std::endl;
 
     std::cout << " -> PASSED: GameEngine & Penilaian Server Terverifikasi 100%!" << std::endl;
 }

@@ -168,8 +168,8 @@ int main() {
     std::map<std::string, int> diff2;
     auto cp2 = playRound(eng, owner, runId, wr.body["next_question"], 'c', &diff2);
     CHECK(cp2["status"] == "checkpoint" && cp2["banked_points"] == 100 + 9 * 20);
-    int healExpected = std::min(20, dmg2);
-    CHECK(cp2["checkpoint"]["heal"] == healExpected && cp2["checkpoint"]["hp"] == 100);
+    int healExpected = std::min(5, dmg2);
+    CHECK(cp2["checkpoint"]["heal"] == healExpected && cp2["checkpoint"]["hp"] == 100 - dmg2 + healExpected);
 
     std::cout << "[TEST] 5. Tamu berhenti: tidak ada skor atau koin..." << std::endl;
     auto stop = eng.stop(owner, runId);
